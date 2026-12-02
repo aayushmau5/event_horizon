@@ -67,7 +67,7 @@ defmodule EventHorizon.MixProject do
       {:mdex, "~> 0.14.7"},
       {:autumn, "~> 0.6.0"},
       {:nimble_publisher, "~> 2.2"},
-      {:tidewave, "~> 0.5.4"},
+      {:tidewave, "~> 0.9", only: :dev},
       {:live_debugger, "~> 0.5.0", only: :dev},
       {:yaml_elixir, "~> 2.12"},
       {:floki, "~> 0.38.0"},
