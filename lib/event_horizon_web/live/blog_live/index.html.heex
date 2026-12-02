@@ -29,16 +29,12 @@
       <h3 class="blogIndexNoBlogs">No blogs found</h3>
     <% end %>
 
-    <div id="blogs-list" phx-update="stream">
-      <.blog_card
-        :for={{dom_id, blog} <- @streams.blogs}
+    <div id="blogs-list" class="blogList" phx-update="stream">
+      <.blog_catalog_row
+        :for={{dom_id, entry} <- @streams.blogs}
         id={dom_id}
-        slug={blog.slug}
-        title={blog.title}
-        date={blog.formatted_date}
-        read_time={blog.read_minutes}
-        description={blog.description}
-        tags={blog.tags}
+        entry={entry}
+        style={"--i: #{min(entry.position, 24)}"}
       />
     </div>
   </div>

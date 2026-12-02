@@ -11,7 +11,7 @@
 @import "./footer.css";
 @import "./blog_components.css";
 @import "./blog_index.css";
-@import "./blog_card.css";
+@import "./blog_list.css";
 @import "./home.css";
 @import "./command_bar.css";
 @import "./theme_switcher.css";
@@ -53,10 +53,6 @@
     font-family: "Departure Mono";
     src: url("/fonts/DepartureMono-Regular.otf") format("opentype");
     font-display: swap;
-}
-
-html {
-    scroll-behavior: smooth;
 }
 
 pre[class="athl"] {

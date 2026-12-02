@@ -152,6 +152,43 @@ defmodule EventHorizonWeb.BlogComponents do
   # Interactive Components (LiveComponents for blog posts)
   # ============================================================================
 
+  attr :entry, :map, required: true
+  attr :rest, :global
+
+  def blog_catalog_row(assigns) do
+    ~H"""
+    <div class="catalog" {@rest}>
+      <div :if={@entry.first_in_year?} class="catalogYear">
+        <b>{@entry.year}</b>
+        <span class="catalogRule"></span>
+        <span class="catalogCount">{pad_number(@entry.year_count, 2)} entries</span>
+      </div>
+      <.link navigate={"/blog/#{@entry.article.slug}"} class="catalogRow">
+        <span class="catalogMeta catalogNo">{pad_number(@entry.number, 3)}</span>
+        <span class="catalogMain">
+          <span class="catalogTitle">{@entry.article.title}</span>
+          <span :if={@entry.article.description not in [nil, ""]} class="catalogDesc">
+            {@entry.article.description}
+          </span>
+        </span>
+        <span class="catalogFacts">
+          <span class="catalogMeta catalogDate">
+            {Calendar.strftime(@entry.article.date, "%d %b")}
+          </span>
+          <span class="catalogMeta catalogTags">{Enum.join(@entry.article.tags, "/")}</span>
+          <span class="catalogMeta catalogTime">{@entry.article.read_minutes}m</span>
+        </span>
+      </.link>
+    </div>
+    """
+  end
+
+  defp pad_number(number, width) do
+    number
+    |> Integer.to_string()
+    |> String.pad_leading(width, "0")
+  end
+
   attr :id, :string, required: true
   attr :rest, :global
 

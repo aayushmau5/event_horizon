@@ -33,7 +33,10 @@ defmodule EventHorizonWeb.BlogLive.Index do
        selected_tag: selected_tag,
        blogs_empty?: filtered_blogs == []
      )
-     |> stream(:blogs, filtered_blogs, reset: true, dom_id: &"blog-#{&1.slug}")}
+     |> stream(:blogs, index_entries(filtered_blogs),
+       reset: true,
+       dom_id: &"blog-#{&1.article.slug}"
+     )}
   end
 
   @impl true
@@ -53,6 +56,40 @@ defmodule EventHorizonWeb.BlogLive.Index do
       |> maybe_put("t", tag)
 
     push_patch(socket, to: ~p"/blog?#{params}")
+  end
+
+  defp index_entries(articles) do
+    catalog = catalog_numbers()
+    year_counts = Enum.frequencies_by(articles, & &1.date.year)
+
+    {entries, _last_year} =
+      articles
+      |> Enum.with_index()
+      |> Enum.map_reduce(nil, fn {article, position}, previous_year ->
+        year = article.date.year
+
+        entry = %{
+          article: article,
+          number: Map.fetch!(catalog, article.slug),
+          position: position,
+          year: year,
+          year_count: Map.fetch!(year_counts, year),
+          first_in_year?: year != previous_year
+        }
+
+        {entry, year}
+      end)
+
+    entries
+  end
+
+  defp catalog_numbers do
+    articles = Blog.all_articles()
+    total = length(articles)
+
+    articles
+    |> Enum.with_index()
+    |> Map.new(fn {article, index} -> {article.slug, total - index} end)
   end
 
   defp maybe_put(map, _key, ""), do: map

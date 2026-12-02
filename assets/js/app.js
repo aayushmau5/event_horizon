@@ -62,6 +62,10 @@ topbar.config({ barColors: getThemeColors() });
 window.addEventListener("phx:page-loading-start", (_info) => topbar.show(500));
 window.addEventListener("phx:page-loading-stop", (_info) => topbar.hide());
 
+window.addEventListener("phx:navigate", ({ detail }) => {
+  document.documentElement.dataset.historyNav = detail.pop ? "true" : "false";
+});
+
 // Update topbar colors when theme changes
 window.addEventListener("theme-changed", () => {
   topbar.config({ barColors: getThemeColors() });
