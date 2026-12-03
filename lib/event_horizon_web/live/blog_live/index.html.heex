@@ -1,5 +1,10 @@
 <Layouts.app current_path={@current_path} socket={@socket}>
-  <div class="blogIndexContainer animate-fadeIn">
+  <div
+    id="blog-index"
+    class="blogIndexContainer animate-fadeIn"
+    phx-hook=".BlogFilter"
+    data-selected-tag={@selected_tag}
+  >
     <h1 class="font-bold font-[Handwriting] mb-4 text-[2.5rem]">Blog</h1>
     <p class="blogIndexInfo">
       I write about something cool I have learned recently, some cool
@@ -21,13 +26,11 @@
       <% end %>
     </.blog_tags_container>
 
-    <%= if @search_query != "" do %>
-      <h3 class="blogIndexSearchHeader">Search result</h3>
-    <% end %>
+    <h3 id="blog-search-header" class="blogIndexSearchHeader" hidden={@search_query == ""}>
+      Search result
+    </h3>
 
-    <%= if @blogs_empty? do %>
-      <h3 class="blogIndexNoBlogs">No blogs found</h3>
-    <% end %>
+    <h3 id="blog-empty" class="blogIndexNoBlogs" hidden={!@blogs_empty?}>No blogs found</h3>
 
     <div id="blogs-list" class="blogList" phx-update="stream">
       <.blog_catalog_row
@@ -39,3 +42,77 @@
     </div>
   </div>
 </Layouts.app>
+<script :type={Phoenix.LiveView.ColocatedHook} name=".BlogFilter">
+  export default {
+    mounted() {
+      this.input = this.el.querySelector("#blog-search-input");
+      this.query = this.input.value;
+      this.tag = this.el.dataset.selectedTag || "";
+
+      this.el.querySelector("#blog-search-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+      });
+
+      this.input.addEventListener("input", () => {
+        this.query = this.input.value;
+        this.apply();
+      });
+
+      this.el.addEventListener("click", (e) => {
+        const tagEl = e.target.closest("[data-blog-tag]");
+        if (!tagEl) return;
+        this.tag = tagEl.dataset.blogTag;
+        this.apply();
+      });
+    },
+
+    apply() {
+      const query = this.query.toLowerCase();
+      const tag = this.tag.toLowerCase();
+
+      this.el.querySelectorAll("[data-blog-tag]").forEach((el) => {
+        el.classList.toggle("blogTagSelected", el.dataset.blogTag === this.tag);
+      });
+
+      const rows = Array.from(this.el.querySelectorAll(".catalog[data-title]"));
+      const visible = rows.filter((row) => {
+        const matchesQuery = query === "" || row.dataset.title.includes(query);
+        const matchesTag = tag === "" || row.dataset.tags.split("|").includes(tag);
+        row.hidden = !(matchesQuery && matchesTag);
+        return !row.hidden;
+      });
+
+      const yearCounts = {};
+      visible.forEach((row) => {
+        yearCounts[row.dataset.year] = (yearCounts[row.dataset.year] || 0) + 1;
+      });
+
+      rows.forEach((row) => {
+        row.classList.remove("catalogFirst");
+        row.querySelector(".catalogYear").hidden = true;
+      });
+
+      let previousYear = null;
+      visible.forEach((row, index) => {
+        const year = row.dataset.year;
+        row.style.setProperty("--i", Math.min(index, 24));
+        if (index === 0) row.classList.add("catalogFirst");
+        if (year !== previousYear) {
+          const header = row.querySelector(".catalogYear");
+          header.hidden = false;
+          header.querySelector(".catalogCount").textContent =
+            String(yearCounts[year]).padStart(2, "0") + " entries";
+        }
+        previousYear = year;
+      });
+
+      this.el.querySelector("#blog-search-header").hidden = query === "";
+      this.el.querySelector("#blog-empty").hidden = visible.length > 0;
+
+      const url = new URL(window.location.href);
+      this.query === "" ? url.searchParams.delete("q") : url.searchParams.set("q", this.query);
+      this.tag === "" ? url.searchParams.delete("t") : url.searchParams.set("t", this.tag);
+      window.history.replaceState(window.history.state, "", url);
+    },
+  };
+</script>

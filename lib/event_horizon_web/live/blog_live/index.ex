@@ -19,65 +19,48 @@ defmodule EventHorizonWeb.BlogLive.Index do
     search_query = params["q"] || ""
     selected_tag = params["t"] || ""
 
-    # Use the optimized filter function from Blog context
-    filtered_blogs =
-      Blog.filter_articles(
-        tag: selected_tag,
-        search: search_query
-      )
+    visible_slugs =
+      [tag: selected_tag, search: search_query]
+      |> Blog.filter_articles()
+      |> MapSet.new(& &1.slug)
 
     {:noreply,
      socket
      |> assign(
        search_query: search_query,
        selected_tag: selected_tag,
-       blogs_empty?: filtered_blogs == []
+       blogs_empty?: MapSet.size(visible_slugs) == 0
      )
-     |> stream(:blogs, index_entries(filtered_blogs),
+     |> stream(:blogs, index_entries(Blog.all_articles(), visible_slugs),
        reset: true,
        dom_id: &"blog-#{&1.article.slug}"
      )}
   end
 
-  @impl true
-  def handle_event("search", %{"query" => query}, socket) do
-    {:noreply, update_url(socket, query, socket.assigns.selected_tag)}
-  end
-
-  @impl true
-  def handle_event("select_tag", %{"tag" => tag}, socket) do
-    {:noreply, update_url(socket, socket.assigns.search_query, tag)}
-  end
-
-  defp update_url(socket, query, tag) do
-    params =
-      %{}
-      |> maybe_put("q", query)
-      |> maybe_put("t", tag)
-
-    push_patch(socket, to: ~p"/blog?#{params}")
-  end
-
-  defp index_entries(articles) do
+  defp index_entries(articles, visible_slugs) do
     catalog = catalog_numbers()
-    year_counts = Enum.frequencies_by(articles, & &1.date.year)
 
-    {entries, _last_year} =
+    year_counts =
       articles
-      |> Enum.with_index()
-      |> Enum.map_reduce(nil, fn {article, position}, previous_year ->
+      |> Enum.filter(&MapSet.member?(visible_slugs, &1.slug))
+      |> Enum.frequencies_by(& &1.date.year)
+
+    {entries, _acc} =
+      Enum.map_reduce(articles, {nil, 0}, fn article, {previous_year, position} ->
         year = article.date.year
+        visible? = MapSet.member?(visible_slugs, article.slug)
 
         entry = %{
           article: article,
           number: Map.fetch!(catalog, article.slug),
           position: position,
           year: year,
-          year_count: Map.fetch!(year_counts, year),
-          first_in_year?: year != previous_year
+          year_count: Map.get(year_counts, year, 0),
+          first_in_year?: visible? and year != previous_year,
+          visible?: visible?
         }
 
-        {entry, year}
+        if visible?, do: {entry, {year, position + 1}}, else: {entry, {previous_year, position}}
       end)
 
     entries
@@ -91,10 +74,4 @@ defmodule EventHorizonWeb.BlogLive.Index do
     |> Enum.with_index()
     |> Map.new(fn {article, index} -> {article.slug, total - index} end)
   end
-
-  defp maybe_put(map, _key, ""), do: map
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value, default \\ nil)
-  defp maybe_put(map, _key, value, value), do: map
-  defp maybe_put(map, key, value, _default), do: Map.put(map, key, value)
 end

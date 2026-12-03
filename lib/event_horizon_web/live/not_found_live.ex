@@ -10,7 +10,7 @@ defmodule EventHorizonWeb.NotFoundLive do
     <Layouts.app current_path={@current_path} socket={@socket}>
       <div class="text-center mb-20 animate-fadeIn">
         <div class="w-[60%] h-auto mx-auto my-4">
-          <img src="/images/cat.jpg" alt="Cat image" class="rounded-lg" />
+          <img src={~p"/images/cat.jpg"} alt="Cat image" class="rounded-lg" />
         </div>
         <h1 class="font-[Handwriting] text-4xl font-bold">Oh no, you found the cat!</h1>
         <.link navigate="/" class="styledLink mx-auto mt-4">

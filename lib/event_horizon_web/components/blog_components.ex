@@ -55,11 +55,13 @@ defmodule EventHorizonWeb.BlogComponents do
   def blog_search_bar(assigns) do
     ~H"""
     <div class="blogSearchContainer">
-      <form phx-change="search" class="blogSearchInputContainer">
+      <form id="blog-search-form" class="blogSearchInputContainer">
         <input
+          id="blog-search-input"
           type="text"
           value={@query}
-          name="query"
+          name="q"
+          autocomplete="off"
           class="blogSearchInput"
           placeholder="Search blog"
         />
@@ -131,8 +133,7 @@ defmodule EventHorizonWeb.BlogComponents do
     ~H"""
     <%= if @selectable do %>
       <div
-        phx-click="select_tag"
-        phx-value-tag={if @value == "All", do: "", else: @value}
+        data-blog-tag={if @value == "All", do: "", else: @value}
         class={["blogTag", if(@is_selected, do: "blogTagSelected")]}
       >
         {String.upcase(@value)}
@@ -157,8 +158,15 @@ defmodule EventHorizonWeb.BlogComponents do
 
   def blog_catalog_row(assigns) do
     ~H"""
-    <div class="catalog" {@rest}>
-      <div :if={@entry.first_in_year?} class="catalogYear">
+    <div
+      class={["catalog", @entry.visible? && @entry.position == 0 && "catalogFirst"]}
+      hidden={!@entry.visible?}
+      data-title={String.downcase(@entry.article.title)}
+      data-tags={@entry.article.tags |> Enum.map(&String.downcase/1) |> Enum.join("|")}
+      data-year={@entry.year}
+      {@rest}
+    >
+      <div hidden={!@entry.first_in_year?} class="catalogYear">
         <b>{@entry.year}</b>
         <span class="catalogRule"></span>
         <span class="catalogCount">{pad_number(@entry.year_count, 2)} entries</span>

@@ -637,3 +637,8 @@
     }
 
 }
+
+.jukebox-panel[data-category="cozy"] .jukebox-track[data-category="lofi"],
+.jukebox-panel[data-category="lofi"] .jukebox-track[data-category="cozy"] {
+    display: none;
+}

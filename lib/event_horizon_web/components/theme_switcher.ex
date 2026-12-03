@@ -46,16 +46,29 @@ defmodule EventHorizonWeb.ThemeSwitcher do
     <script :type={Phoenix.LiveView.ColocatedHook} name=".ThemeSwitcher">
       export default {
         mounted() {
-          this.themes = window.__themes;
+          this.themes = null;
           this.swatches = this.el.querySelectorAll('.theme-swatch');
 
-          // Load saved theme or default
           const savedTheme = localStorage.getItem('website-theme') || 'default-dark';
-          this.applyTheme(savedTheme);
+          this.markSelected(savedTheme);
 
-          // Attach click handlers
+          window.__themesPromise ||= fetch(window.__themesUrl)
+            .then(response => response.json())
+            .catch(error => {
+              window.__themesPromise = null;
+              throw error;
+            });
+
+          window.__themesPromise
+            .then(themes => {
+              this.themes = themes;
+              this.applyTheme(localStorage.getItem('website-theme') || 'default-dark');
+            })
+            .catch(() => {});
+
           this.swatches.forEach(swatch => {
             swatch.addEventListener('click', () => {
+              if (!this.themes) return;
               const themeId = swatch.dataset.themeId;
               this.applyTheme(themeId);
               localStorage.setItem('website-theme', themeId);
@@ -67,20 +80,27 @@ defmodule EventHorizonWeb.ThemeSwitcher do
           const theme = this.themes.find(t => t.id === themeId) || this.themes[0];
           themeId = theme.id;
 
-          // Apply CSS variables
           for (const [key, value] of Object.entries(theme.variables)) {
             document.documentElement.style.setProperty(key, value);
           }
 
-          // Update selected state
+          localStorage.setItem(
+            'website-theme-vars',
+            JSON.stringify({ id: themeId, variables: theme.variables })
+          );
+
+          this.markSelected(themeId);
+
+          // Dispatch event for background to update
+          window.dispatchEvent(new CustomEvent('theme-changed', { detail: { themeId } }));
+        },
+
+        markSelected(themeId) {
           this.swatches.forEach(swatch => {
             const isSelected = swatch.dataset.themeId === themeId;
             swatch.classList.toggle('selected', isSelected);
             swatch.setAttribute('aria-checked', isSelected);
           });
-
-          // Dispatch event for background to update
-          window.dispatchEvent(new CustomEvent('theme-changed', { detail: { themeId } }));
         }
       }
     </script>

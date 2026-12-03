@@ -68,6 +68,13 @@ defmodule EventHorizonWeb.Themes do
     end)
   end
 
+  @doc """
+  Returns a short fingerprint of all theme data, used to cache-bust `/themes.json`.
+  """
+  def version do
+    themes_with_variables() |> :erlang.phash2() |> Integer.to_string(36)
+  end
+
   # Default Dark Theme
   defp default_dark do
     %{

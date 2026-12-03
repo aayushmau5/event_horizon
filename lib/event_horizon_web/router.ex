@@ -15,6 +15,10 @@ defmodule EventHorizonWeb.Router do
   end
 
   scope "/", EventHorizonWeb do
+    get "/themes.json", ThemesController, :index
+  end
+
+  scope "/", EventHorizonWeb do
     pipe_through :browser
 
     get "/resume", ResumeController, :show

@@ -24,40 +24,26 @@
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <link
       rel="preload"
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,200;0,300;0,400;0,500;0,600;1,200;1,300;1,400;1,500;1,600&display=swap"
-      as="style"
-      onload="this.onload=null;this.rel='stylesheet'"
+      href={~p"/fonts/ibm-plex-sans-latin.woff2"}
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,200;0,300;0,400;0,500;0,600;1,200;1,300;1,400;1,500;1,600&display=swap"
-      />
-    </noscript>
-    <link
-      rel="preload"
-      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300..700&display=swap"
-      as="style"
-      onload="this.onload=null;this.rel='stylesheet'"
-    />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300..700&display=swap"
-      />
-    </noscript>
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
     <script>
       (() => {
-        // Apply saved color theme immediately to prevent FOUC
-        window.__themes = <%= raw(Jason.encode!(EventHorizonWeb.Themes.themes_with_variables())) %>;
+        // Apply saved color theme immediately to prevent FOUC.
+        // The full theme list is fetched lazily by the ThemeSwitcher hook.
+        window.__themesUrl = "/themes.json?v=<%= EventHorizonWeb.Themes.version() %>";
         const savedThemeId = localStorage.getItem('website-theme') || 'default-dark';
-        const theme = window.__themes.find(t => t.id === savedThemeId) || window.__themes[0];
-        if (theme && theme.variables) {
-          for (const [key, value] of Object.entries(theme.variables)) {
-            document.documentElement.style.setProperty(key, value);
-          }
+        let variables = <%= raw(Jason.encode!(EventHorizonWeb.Themes.get_theme("default-dark"))) %>;
+        try {
+          const cached = JSON.parse(localStorage.getItem('website-theme-vars') || 'null');
+          if (cached && cached.id === savedThemeId) variables = cached.variables;
+        } catch (_) {}
+        for (const [key, value] of Object.entries(variables)) {
+          document.documentElement.style.setProperty(key, value);
         }
 
         // Pre-generate random background values so they stay consistent

@@ -104,6 +104,7 @@ defmodule EventHorizonWeb.StampsLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(page_title: "Stamps") |> stream(:stamps, @stamps)}
+    stamps = Enum.map(@stamps, &%{&1 | src: static_path(socket, &1.src)})
+    {:ok, socket |> assign(page_title: "Stamps") |> stream(:stamps, stamps)}
   end
 end

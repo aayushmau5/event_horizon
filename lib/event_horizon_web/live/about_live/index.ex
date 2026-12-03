@@ -25,6 +25,10 @@ defmodule EventHorizonWeb.AboutLive.Index do
     {:ok,
      socket
      |> assign(page_title: "About | Aayush Sahu")
-     |> stream(:megu_stamps, @megu_stamps)}
+     |> stream(:megu_stamps, Enum.map(@megu_stamps, &digest_src(&1, socket)))}
+  end
+
+  defp digest_src(stamp, socket) do
+    %{stamp | src: static_path(socket, stamp.src)}
   end
 end

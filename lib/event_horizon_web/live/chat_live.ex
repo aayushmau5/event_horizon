@@ -39,7 +39,6 @@ defmodule EventHorizonWeb.ChatLive do
         message: "",
         unread_count: 0,
         admin: false,
-        show_menu: false,
         show_login: false,
         login_error: false,
         last_sender_id: last_sender_id
@@ -60,13 +59,17 @@ defmodule EventHorizonWeb.ChatLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <div id="chat-overlay-inner" class="chat-overlay" phx-hook=".ChatClickOutside">
+    <div
+      id="chat-overlay-inner"
+      class="chat-overlay"
+      phx-hook=".ChatClickOutside"
+      data-close={close_chat()}
+    >
       <%!-- Chat toggle --%>
       <button
         id="chat-bubble-btn"
         class="chat-bubble-btn"
-        style={if(@open, do: "display:none")}
-        phx-click="toggle_chat"
+        phx-click={open_chat()}
         aria-label="Open chat"
       >
         <span class="chat-bubble-text">~/chat</span>
@@ -79,7 +82,7 @@ defmodule EventHorizonWeb.ChatLive do
       <div
         id="chat-panel"
         class="chat-panel"
-        style={if(!@open, do: "display:none")}
+        style="display:none"
         phx-hook=".ChatPanel"
       >
         <div class="chat-panel-header">
@@ -92,7 +95,7 @@ defmodule EventHorizonWeb.ChatLive do
               <button
                 id="chat-menu-btn"
                 class="chat-close-btn"
-                phx-click="toggle_menu"
+                phx-click={JS.toggle(to: "#chat-menu-dropdown")}
                 aria-label="Menu"
               >
                 <.icon name="hero-ellipsis-vertical" class="w-4 h-4" />
@@ -100,14 +103,20 @@ defmodule EventHorizonWeb.ChatLive do
               <div
                 id="chat-menu-dropdown"
                 class="chat-menu-dropdown"
-                style={if(!@show_menu, do: "display:none")}
+                style="display:none"
               >
                 <%= if @admin do %>
-                  <button class="chat-menu-item" phx-click="sign_out">
+                  <button
+                    class="chat-menu-item"
+                    phx-click={JS.hide(to: "#chat-menu-dropdown") |> JS.push("sign_out")}
+                  >
                     Sign out
                   </button>
                 <% else %>
-                  <button class="chat-menu-item" phx-click="show_login">
+                  <button
+                    class="chat-menu-item"
+                    phx-click={JS.hide(to: "#chat-menu-dropdown") |> JS.push("show_login")}
+                  >
                     Sign in as Aayush
                   </button>
                 <% end %>
@@ -116,7 +125,7 @@ defmodule EventHorizonWeb.ChatLive do
             <button
               id="chat-close-btn"
               class="chat-close-btn"
-              phx-click="toggle_chat"
+              phx-click={close_chat()}
               aria-label="Close chat"
             >
               <.icon name="hero-x-mark" class="w-4 h-4" />
@@ -205,18 +214,14 @@ defmodule EventHorizonWeb.ChatLive do
     <script :type={Phoenix.LiveView.ColocatedHook} name=".ChatPanel">
       export default {
         mounted() {
-          this._wasHidden = this.el.style.display === 'none';
-          if (!this._wasHidden) this.scrollToBottom();
-        },
-        updated() {
-          const isHidden = this.el.style.display === 'none';
-          if (this._wasHidden && !isHidden) {
+          this.el.addEventListener("chat:opened", () => {
             this.scrollToBottom();
             const input = this.el.querySelector('#chat-input-field');
             if (input) requestAnimationFrame(() => input.focus());
-          }
-          this._wasHidden = isHidden;
-          if (!isHidden) this.scrollToBottom();
+          });
+        },
+        updated() {
+          if (this.el.style.display !== 'none') this.scrollToBottom();
         },
         scrollToBottom() {
           const messages = this.el.querySelector('#chat-messages');
@@ -244,7 +249,7 @@ defmodule EventHorizonWeb.ChatLive do
           this._onClickOutside = (e) => {
             const panel = this.el.querySelector('#chat-panel');
             if (panel && panel.style.display !== 'none' && !this.el.contains(e.target)) {
-              this.pushEvent("close_chat", {});
+              this.liveSocket.execJS(this.el, this.el.dataset.close);
             }
           };
           document.addEventListener("mousedown", this._onClickOutside);
@@ -258,22 +263,16 @@ defmodule EventHorizonWeb.ChatLive do
   end
 
   @impl true
-  def handle_event("toggle_chat", _params, socket) do
-    open = !socket.assigns.open
-    socket = if open, do: assign(socket, unread_count: 0), else: socket
-    {:noreply, assign(socket, open: open, show_menu: false, show_login: false)}
+  def handle_event("open_chat", _params, socket) do
+    {:noreply, assign(socket, open: true, unread_count: 0)}
   end
 
   def handle_event("close_chat", _params, socket) do
-    {:noreply, assign(socket, open: false, show_menu: false, show_login: false)}
-  end
-
-  def handle_event("toggle_menu", _params, socket) do
-    {:noreply, assign(socket, show_menu: !socket.assigns.show_menu)}
+    {:noreply, assign(socket, open: false, show_login: false)}
   end
 
   def handle_event("show_login", _params, socket) do
-    {:noreply, assign(socket, show_login: true, show_menu: false, login_error: false)}
+    {:noreply, assign(socket, show_login: true, login_error: false)}
   end
 
   def handle_event("authenticate", %{"password" => password}, socket) do
@@ -320,8 +319,7 @@ defmodule EventHorizonWeb.ChatLive do
     {:noreply,
      assign(socket,
        admin: false,
-       username: username,
-       show_menu: false
+       username: username
      )}
   end
 
@@ -371,6 +369,20 @@ defmodule EventHorizonWeb.ChatLive do
   end
 
   def handle_info(_msg, socket), do: {:noreply, socket}
+
+  defp open_chat do
+    JS.hide(to: "#chat-bubble-btn")
+    |> JS.show(to: "#chat-panel", display: "flex")
+    |> JS.dispatch("chat:opened", to: "#chat-panel")
+    |> JS.push("open_chat")
+  end
+
+  defp close_chat do
+    JS.hide(to: "#chat-panel")
+    |> JS.hide(to: "#chat-menu-dropdown")
+    |> JS.show(to: "#chat-bubble-btn", display: "flex")
+    |> JS.push("close_chat")
+  end
 
   defp generate_user_id do
     :crypto.strong_rand_bytes(8) |> Base.url_encode64(padding: false) |> String.slice(0, 8)

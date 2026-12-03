@@ -18,7 +18,7 @@ defmodule EventHorizonWeb.UsesLive.Index do
         </p>
 
         <div class="w-full h-auto my-4 mx-auto">
-          <img src="/images/desk.webp" alt="My Desk" class="max-w-full rounded-lg" />
+          <img src={~p"/images/desk.webp"} alt="My Desk" class="max-w-full rounded-lg" />
         </div>
 
         <div class="px-4 break-normal">

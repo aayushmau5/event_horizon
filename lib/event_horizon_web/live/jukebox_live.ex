@@ -118,10 +118,8 @@ defmodule EventHorizonWeb.JukeboxLive do
 
     socket =
       assign(socket,
-        open: false,
         playing: MapSet.new(),
         volume: 70,
-        category: :cozy,
         tracks: @tracks,
         total_listeners: total_listeners,
         presence_key: presence_key
@@ -132,19 +130,18 @@ defmodule EventHorizonWeb.JukeboxLive do
 
   @impl true
   def render(assigns) do
-    filtered =
-      Enum.filter(assigns.tracks, fn t -> t.category == assigns.category end)
-
-    assigns = assign(assigns, :filtered_tracks, filtered)
-
     ~H"""
-    <div id="jukebox-overlay-inner" class="jukebox-overlay" phx-hook=".JukeboxClickOutside">
+    <div
+      id="jukebox-overlay-inner"
+      class="jukebox-overlay"
+      phx-hook=".JukeboxClickOutside"
+      data-close={close_jukebox()}
+    >
       <%!-- Jukebox toggle --%>
       <button
         id="jukebox-bubble-btn"
         class="jukebox-bubble-btn"
-        style={if(@open, do: "display:none")}
-        phx-click="toggle_jukebox"
+        phx-click={open_jukebox()}
         aria-label="Open jukebox"
       >
         <span class="jukebox-bubble-icon">♪</span>
@@ -160,7 +157,8 @@ defmodule EventHorizonWeb.JukeboxLive do
       <div
         id="jukebox-panel"
         class="jukebox-panel"
-        style={if(!@open, do: "display:none")}
+        style="display:none"
+        data-category="cozy"
         phx-hook=".JukeboxPanel"
       >
         <%!-- Header --%>
@@ -175,7 +173,7 @@ defmodule EventHorizonWeb.JukeboxLive do
           <button
             id="jukebox-close-btn"
             class="jukebox-close-btn"
-            phx-click="toggle_jukebox"
+            phx-click={close_jukebox()}
             aria-label="Close jukebox"
           >
             <.icon name="hero-x-mark" class="w-4 h-4" />
@@ -204,8 +202,9 @@ defmodule EventHorizonWeb.JukeboxLive do
         <%!-- Track list --%>
         <div class="jukebox-tracks">
           <button
-            :for={track <- @filtered_tracks}
+            :for={track <- @tracks}
             id={"jukebox-track-#{track.id}"}
+            data-category={track.category}
             class={[
               "jukebox-track",
               MapSet.member?(@playing, track.id) && "jukebox-track-active"
@@ -258,17 +257,15 @@ defmodule EventHorizonWeb.JukeboxLive do
         <div class="jukebox-tabs">
           <button
             id="jukebox-tab-cozy"
-            class={["jukebox-tab", @category == :cozy && "jukebox-tab-active"]}
-            phx-click="set_category"
-            phx-value-cat="cozy"
+            class="jukebox-tab jukebox-tab-active"
+            phx-click={set_category("cozy", "lofi")}
           >
             SIDE A · Cozy
           </button>
           <button
             id="jukebox-tab-lofi"
-            class={["jukebox-tab", @category == :lofi && "jukebox-tab-active"]}
-            phx-click="set_category"
-            phx-value-cat="lofi"
+            class="jukebox-tab"
+            phx-click={set_category("lofi", "cozy")}
           >
             SIDE B · Lofi
           </button>
@@ -371,7 +368,7 @@ defmodule EventHorizonWeb.JukeboxLive do
           this._onClickOutside = (e) => {
             const panel = this.el.querySelector('#jukebox-panel');
             if (panel && panel.style.display !== 'none' && !this.el.contains(e.target)) {
-              this.pushEvent("close_jukebox", {});
+              this.liveSocket.execJS(this.el, this.el.dataset.close);
             }
           };
           document.addEventListener("mousedown", this._onClickOutside);
@@ -385,21 +382,8 @@ defmodule EventHorizonWeb.JukeboxLive do
   end
 
   @impl true
-  def handle_event("toggle_jukebox", _params, socket) do
-    {:noreply, assign(socket, open: !socket.assigns.open)}
-  end
-
-  def handle_event("close_jukebox", _params, socket) do
-    {:noreply, assign(socket, open: false)}
-  end
-
   def handle_event("set_volume", %{"volume" => vol}, socket) do
     {:noreply, assign(socket, volume: vol)}
-  end
-
-  def handle_event("set_category", %{"cat" => cat}, socket) do
-    category = String.to_existing_atom(cat)
-    {:noreply, assign(socket, category: category)}
   end
 
   def handle_event("toggle_track", %{"id" => track_id}, socket) do
@@ -461,6 +445,22 @@ defmodule EventHorizonWeb.JukeboxLive do
   end
 
   def handle_info(_msg, socket), do: {:noreply, socket}
+
+  defp open_jukebox do
+    JS.hide(to: "#jukebox-bubble-btn")
+    |> JS.show(to: "#jukebox-panel", display: "flex")
+  end
+
+  defp close_jukebox do
+    JS.hide(to: "#jukebox-panel")
+    |> JS.show(to: "#jukebox-bubble-btn", display: "flex")
+  end
+
+  defp set_category(active, inactive) do
+    JS.set_attribute({"data-category", active}, to: "#jukebox-panel")
+    |> JS.add_class("jukebox-tab-active", to: "#jukebox-tab-#{active}")
+    |> JS.remove_class("jukebox-tab-active", to: "#jukebox-tab-#{inactive}")
+  end
 
   defp update_presence(socket) do
     tracks = MapSet.to_list(socket.assigns.playing)

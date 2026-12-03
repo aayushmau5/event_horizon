@@ -33,7 +33,8 @@
     margin: 1.6rem 0 0.35rem;
 }
 
-.catalog:first-child .catalogYear {
+.catalog:first-child .catalogYear,
+.catalog.catalogFirst .catalogYear {
     margin-top: 0;
 }
 

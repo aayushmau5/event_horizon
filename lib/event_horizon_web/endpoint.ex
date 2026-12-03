@@ -27,6 +27,11 @@ defmodule EventHorizonWeb.Endpoint do
     at: "/",
     from: :event_horizon,
     gzip: not code_reloading?,
+    cache_control_for_etags:
+      if(code_reloading?,
+        do: "public",
+        else: "public, max-age=86400, stale-while-revalidate=604800"
+      ),
     only: EventHorizonWeb.static_paths(),
     only_matching: EventHorizonWeb.static_paths_matching(),
     raise_on_missing_only: code_reloading?
