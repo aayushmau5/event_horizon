@@ -1,33 +1,38 @@
 defmodule EventHorizon.ClientIP do
   @moduledoc """
-  Extracts client IP address from LiveView socket connect_info.
+  Resolves the visitor's IP address.
 
-  Checks proxy headers (x-forwarded-for) first, falls back to peer_data.
+  On Fly.io the proxy sets `fly-client-ip` to the address that connected to
+  its edge. `x-forwarded-for` is not used because its first entry is
+  client-controlled. LiveViews read the address from the session, where
+  `EventHorizonWeb.Plugs.ClientIP` stores it during the HTTP request.
   """
+
+  @session_key "client_ip"
+
+  def session_key, do: @session_key
 
   @doc """
-  Extracts user IP from socket connect_info.
-  Uses x-forwarded-for header (from proxy) or falls back to peer_data.
+  Extracts the client IP from a `Plug.Conn`.
   """
-  def get(socket) do
-    x_headers = Phoenix.LiveView.get_connect_info(socket, :x_headers) || []
-    peer_data = Phoenix.LiveView.get_connect_info(socket, :peer_data)
-
-    cond do
-      ip = get_header(x_headers, "x-forwarded-for") ->
-        ip |> String.split(",") |> hd() |> String.trim()
-
-      peer_data ->
-        peer_data.address |> :inet.ntoa() |> to_string()
-
-      true ->
-        "unknown"
+  def from_conn(conn) do
+    with true <- trust_fly_header?(),
+         [header | _] <- Plug.Conn.get_req_header(conn, "fly-client-ip"),
+         {:ok, address} <- :inet.parse_address(String.to_charlist(String.trim(header))) do
+      address |> :inet.ntoa() |> to_string()
+    else
+      _ -> conn.remote_ip |> :inet.ntoa() |> to_string()
     end
   end
 
-  defp get_header(headers, name) do
-    Enum.find_value(headers, fn {header, value} ->
-      if header == name, do: value
-    end)
+  @doc """
+  Reads the client IP stored in a LiveView session.
+  """
+  def from_session(session) do
+    Map.get(session, @session_key, "unknown")
+  end
+
+  defp trust_fly_header? do
+    Application.get_env(:event_horizon, :trust_fly_client_ip, false)
   end
 end

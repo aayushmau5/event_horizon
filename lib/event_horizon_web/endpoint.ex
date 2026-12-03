@@ -12,8 +12,8 @@ defmodule EventHorizonWeb.Endpoint do
   ]
 
   socket "/live", Phoenix.LiveView.Socket,
-    websocket: [connect_info: [:x_headers, :peer_data, :user_agent, session: @session_options]],
-    longpoll: [connect_info: [:x_headers, :peer_data, :user_agent, session: @session_options]]
+    websocket: [connect_info: [:user_agent, session: @session_options]],
+    longpoll: [connect_info: [:user_agent, session: @session_options]]
 
   # Allow cross-origin access to the RSS feed
   plug :cors_for_rss

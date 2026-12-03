@@ -4,6 +4,7 @@ defmodule EventHorizonWeb.Router do
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
+    plug EventHorizonWeb.Plugs.ClientIP
     plug :fetch_live_flash
     plug :put_root_layout, html: {EventHorizonWeb.Layouts, :root}
     plug :protect_from_forgery

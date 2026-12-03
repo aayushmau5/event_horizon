@@ -7,12 +7,20 @@ defmodule EventHorizonWeb.ChatLive do
   use EventHorizonWeb, :live_view
 
   alias EventHorizon.ChatBuffer
+  alias EventHorizon.ClientIP
+  alias EventHorizon.RateLimiter
 
   @pubsub EventHorizon.PubSub
   @topic "chat:lobby"
+  @max_message_length 280
+  @message_limit 5
+  @message_window :timer.seconds(5)
+  @login_limit 5
+  @login_window :timer.minutes(15)
+  @user_id_pattern ~r/\A[A-Za-z0-9_-]{8}\z/
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(_params, session, socket) do
     user_id = generate_user_id()
     username = "anon-" <> String.slice(user_id, 0, 4)
 
@@ -40,7 +48,8 @@ defmodule EventHorizonWeb.ChatLive do
         unread_count: 0,
         admin: false,
         show_login: false,
-        login_error: false,
+        login_error: nil,
+        client_ip: ClientIP.from_session(session),
         last_sender_id: last_sender_id
       )
       |> stream(:messages, grouped_history)
@@ -152,7 +161,7 @@ defmodule EventHorizonWeb.ChatLive do
               <.icon name="hero-arrow-right" class="w-4 h-4" />
             </button>
           </.form>
-          <p :if={@login_error} class="chat-login-error">Wrong password</p>
+          <p :if={@login_error} class="chat-login-error">{@login_error}</p>
         </div>
 
         <div id="chat-messages" class="chat-messages" phx-update="stream">
@@ -272,45 +281,26 @@ defmodule EventHorizonWeb.ChatLive do
   end
 
   def handle_event("show_login", _params, socket) do
-    {:noreply, assign(socket, show_login: true, login_error: false)}
+    {:noreply, assign(socket, show_login: true, login_error: nil)}
   end
 
-  def handle_event("authenticate", %{"password" => password}, socket) do
-    configured = Application.get_env(:event_horizon, :chat_admin_password)
+  def handle_event("authenticate", %{"password" => password}, socket) when is_binary(password) do
+    case RateLimiter.hit(:chat_login, socket.assigns.client_ip, @login_limit, @login_window) do
+      :ok ->
+        {:noreply, check_password(socket, password)}
 
-    if configured && configured != "" && Plug.Crypto.secure_compare(password, configured) do
-      {:noreply,
-       assign(socket,
-         admin: true,
-         username: "Aayush",
-         show_login: false,
-         login_error: false
-       )}
-    else
-      {:noreply, assign(socket, login_error: true)}
+      {:error, :rate_limited} ->
+        {:noreply, assign(socket, login_error: "Too many attempts. Try again later.")}
     end
   end
 
-  def handle_event("restore_identity", %{"user_id" => user_id}, socket) do
-    username =
-      if socket.assigns.admin,
-        do: socket.assigns.username,
-        else: "anon-" <> String.slice(user_id, 0, 4)
-
-    history =
-      try do
-        ChatBuffer.recent()
-      catch
-        :exit, _ -> []
-      end
-
-    grouped_history = mark_continuations(history)
-    last_sender_id = if history != [], do: List.last(history).user_id, else: nil
-
-    {:noreply,
-     socket
-     |> assign(user_id: user_id, username: username, last_sender_id: last_sender_id)
-     |> stream(:messages, grouped_history, reset: true)}
+  def handle_event("restore_identity", %{"user_id" => user_id}, socket)
+      when is_binary(user_id) do
+    if Regex.match?(@user_id_pattern, user_id) do
+      {:noreply, restore_identity(socket, user_id)}
+    else
+      {:noreply, socket}
+    end
   end
 
   def handle_event("sign_out", _params, socket) do
@@ -323,10 +313,10 @@ defmodule EventHorizonWeb.ChatLive do
      )}
   end
 
-  def handle_event("send_message", %{"message" => text}, socket) do
+  def handle_event("send_message", %{"message" => text}, socket) when is_binary(text) do
     text = String.trim(text)
 
-    if text != "" do
+    if valid_message?(text) and message_allowed?(socket) do
       msg = %{
         id: System.unique_integer([:positive]),
         user_id: socket.assigns.user_id,
@@ -382,6 +372,46 @@ defmodule EventHorizonWeb.ChatLive do
     |> JS.hide(to: "#chat-menu-dropdown")
     |> JS.show(to: "#chat-bubble-btn", display: "flex")
     |> JS.push("close_chat")
+  end
+
+  defp check_password(socket, password) do
+    configured = Application.get_env(:event_horizon, :chat_admin_password)
+
+    if configured && configured != "" && Plug.Crypto.secure_compare(password, configured) do
+      assign(socket, admin: true, username: "Aayush", show_login: false, login_error: nil)
+    else
+      assign(socket, login_error: "Wrong password")
+    end
+  end
+
+  defp restore_identity(socket, user_id) do
+    username =
+      if socket.assigns.admin,
+        do: socket.assigns.username,
+        else: "anon-" <> String.slice(user_id, 0, 4)
+
+    history =
+      try do
+        ChatBuffer.recent()
+      catch
+        :exit, _ -> []
+      end
+
+    grouped_history = mark_continuations(history)
+    last_sender_id = if history != [], do: List.last(history).user_id, else: nil
+
+    socket
+    |> assign(user_id: user_id, username: username, last_sender_id: last_sender_id)
+    |> stream(:messages, grouped_history, reset: true)
+  end
+
+  defp valid_message?(text) do
+    text != "" and String.length(text) <= @max_message_length
+  end
+
+  defp message_allowed?(socket) do
+    RateLimiter.hit(:chat_message, socket.assigns.client_ip, @message_limit, @message_window) ==
+      :ok
   end
 
   defp generate_user_id do

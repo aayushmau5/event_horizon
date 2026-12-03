@@ -14,6 +14,7 @@ defmodule EventHorizon.Application do
         {Phoenix.PubSub, name: EventHorizon.PubSub, adapter: Phoenix.PubSub.PG2},
         EventHorizon.Presence,
         EventHorizon.ChatBuffer,
+        EventHorizon.RateLimiter,
         EventHorizon.Latency,
         # Start to serve requests, typically the last entry
         EventHorizonWeb.Endpoint

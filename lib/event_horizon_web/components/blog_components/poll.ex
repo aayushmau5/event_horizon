@@ -15,12 +15,15 @@ defmodule EventHorizonWeb.BlogComponents.Poll do
   """
   use EventHorizonWeb, :live_view
 
+  alias EventHorizon.ClientIP
   alias EventHorizon.PubSubContract
+  alias EventHorizon.RateLimiter
 
   @pubsub EventHorizon.PubSub
+  @vote_window :timer.hours(24)
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(_params, session, socket) do
     results = [
       %{name: "Phoenix LiveView", key: "phx", votes: 0},
       %{name: "NextJS", key: "next", votes: 0}
@@ -38,16 +41,17 @@ defmodule EventHorizonWeb.BlogComponents.Poll do
        results: results,
        keys: keys,
        voted_for: nil,
+       client_ip: ClientIP.from_session(session),
        total_votes: calculate_total_votes(results)
      )}
   end
 
   @impl true
   def handle_event("vote", %{"key" => key}, socket) do
-    if socket.assigns.voted_for do
+    if socket.assigns.voted_for || key not in socket.assigns.keys do
       {:noreply, socket}
     else
-      cast_vote(key, socket.assigns.keys)
+      if vote_allowed?(socket), do: cast_vote(key, socket.assigns.keys)
       {:noreply, assign(socket, voted_for: key)}
     end
   end
@@ -60,6 +64,11 @@ defmodule EventHorizonWeb.BlogComponents.Poll do
       end)
 
     {:noreply, assign(socket, results: results, total_votes: calculate_total_votes(results))}
+  end
+
+  defp vote_allowed?(socket) do
+    poll_id = {:legacy_poll_vote, socket.assigns.keys}
+    RateLimiter.hit(poll_id, socket.assigns.client_ip, 1, @vote_window) == :ok
   end
 
   defp request_current_votes(keys) do

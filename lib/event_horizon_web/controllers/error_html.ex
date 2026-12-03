@@ -14,4 +14,8 @@ defmodule EventHorizonWeb.ErrorHTML do
   #   * lib/event_horizon_web/controllers/error_html/500.html.heex
   #
   embed_templates "error_html/*"
+
+  def render(template, _assigns) do
+    Phoenix.Controller.status_message_from_template(template)
+  end
 end

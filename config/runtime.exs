@@ -25,6 +25,7 @@ config :event_horizon, EventHorizonWeb.Endpoint,
 
 config :event_horizon, :remote_node_prefix, System.get_env("REMOTE_NODE_PREFIX")
 config :event_horizon, :chat_admin_password, System.get_env("CHAT_ADMIN_PASSWORD")
+config :event_horizon, :trust_fly_client_ip, System.get_env("FLY_APP_NAME") != nil
 
 config :event_horizon,
        :photos_api_url,

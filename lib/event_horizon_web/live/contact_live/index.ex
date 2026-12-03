@@ -2,13 +2,22 @@ defmodule EventHorizonWeb.ContactLive.Index do
   use EventHorizonWeb, :live_view
   require Logger
 
+  alias EventHorizon.ClientIP
+  alias EventHorizon.RateLimiter
+
+  @max_email_length 254
+  @max_message_length 1000
+  @submit_limit 3
+  @submit_window :timer.hours(1)
+
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(_params, session, socket) do
     form = to_form(%{"email" => "", "message" => ""}, as: :contact)
 
     {:ok,
      socket
      |> assign(page_title: "Contact | Aayush Sahu")
+     |> assign(client_ip: ClientIP.from_session(session))
      |> assign(form: form)
      |> assign(submitting: false)}
   end
@@ -21,10 +30,25 @@ defmodule EventHorizonWeb.ContactLive.Index do
 
   @impl true
   def handle_event("submit", %{"contact" => params}, socket) do
-    get_remote_node() |> send_message(params)
+    if valid_contact?(params) and submit_allowed?(socket) do
+      get_remote_node() |> send_message(params)
+    end
 
     form = to_form(%{"email" => "", "message" => ""}, as: :contact)
     {:noreply, assign(socket, form: form)}
+  end
+
+  defp valid_contact?(%{"email" => email, "message" => message})
+       when is_binary(email) and is_binary(message) do
+    String.contains?(email, "@") and String.length(email) <= @max_email_length and
+      String.trim(message) != "" and String.length(message) <= @max_message_length
+  end
+
+  defp valid_contact?(_params), do: false
+
+  defp submit_allowed?(socket) do
+    RateLimiter.hit(:contact_submit, socket.assigns.client_ip, @submit_limit, @submit_window) ==
+      :ok
   end
 
   defp get_remote_node() do

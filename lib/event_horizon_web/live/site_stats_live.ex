@@ -21,20 +21,18 @@ defmodule EventHorizonWeb.SiteStatsLive do
   @presence_topic "presence:site"
 
   @impl true
-  def mount(_params, _session, socket) do
-    socket = setup_analytics(socket)
+  def mount(_params, session, socket) do
+    socket = setup_analytics(socket, EventHorizon.ClientIP.from_session(session))
     {:ok, socket, layout: false}
   end
 
-  defp setup_analytics(socket) do
+  defp setup_analytics(socket, user_ip) do
     if connected?(socket) do
       # Subscribe to presence changes
       Phoenix.PubSub.subscribe(@pubsub, @presence_topic)
 
       # Subscribe to messages we receive per contract
       PubSubContract.subscribe_all(@pubsub)
-
-      user_ip = EventHorizon.ClientIP.get(socket)
 
       Presence.track(self(), @presence_topic, socket.id, %{
         joined_at: System.system_time(:second),

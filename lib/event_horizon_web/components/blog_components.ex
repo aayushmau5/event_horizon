@@ -839,6 +839,7 @@ defmodule EventHorizonWeb.BlogComponents do
           type="text"
           name="author"
           placeholder="Your name (optional)"
+          maxlength="50"
           class="w-full max-w-[200px] py-3 px-4 rounded-xl border border-white/20 bg-white/10 text-inherit text-sm focus:outline-none focus:border-(--theme-one) focus:shadow-[0_0_0_2px_rgba(var(--theme-one),0.2)]"
         />
       </div>
@@ -846,6 +847,7 @@ defmodule EventHorizonWeb.BlogComponents do
         <textarea
           name="content"
           placeholder={if @parent_id, do: "Write a reply...", else: "Write a comment..."}
+          maxlength="2000"
           rows="3"
           class="w-full py-3 px-4 rounded-xl border border-white/20 bg-white/10 text-inherit text-sm resize-y min-h-20 leading-relaxed focus:outline-none focus:border-(--theme-one) focus:shadow-[0_0_0_2px_rgba(var(--theme-one),0.2)]"
         />
