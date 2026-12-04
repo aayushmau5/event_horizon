@@ -5,11 +5,11 @@
     <.async_result :let={months} assign={@months}>
       <:loading>
         <div id="photos-loading" class="animate-pulse" aria-label="Loading photos">
-          <div class="mb-3 h-7 w-40 rounded bg-white/10"></div>
+          <div class="mb-3 h-7 w-40 bg-white/10"></div>
           <div class="photo-row">
             <div
               :for={ratio <- [1.5, 0.75, 1.33, 1, 1.5, 0.67]}
-              class="photo-tile aspect-(--ratio) rounded-lg bg-white/10"
+              class="photo-tile aspect-(--ratio) bg-white/10"
               style={"--ratio: #{ratio}"}
             >
             </div>
@@ -59,7 +59,7 @@
             </button>
             <figcaption
               :if={photo.caption}
-              class="pointer-events-none absolute inset-x-0 bottom-0 truncate rounded-b-lg @max-[7rem]:hidden bg-linear-to-t from-black/75 to-transparent px-3 pb-1.5 pt-8 font-[Handwriting] text-lg leading-6 text-white"
+              class="pointer-events-none absolute inset-x-0 bottom-0 truncate @max-[7rem]:hidden bg-linear-to-t from-black/75 to-transparent px-3 pb-1.5 pt-8 font-[Handwriting] text-lg leading-6 text-white"
             >
               {photo.caption}
             </figcaption>

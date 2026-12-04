@@ -355,7 +355,7 @@ defmodule EventHorizonWeb.PageComponents do
 
       <div phx-click-away="close" class="relative max-w-full">
         <figure class="m-0 flex min-w-0 flex-col items-center">
-          <div class="relative overflow-hidden rounded-lg" style={lightbox_frame_style(@photo)}>
+          <div class="relative overflow-hidden" style={lightbox_frame_style(@photo)}>
             <img
               src={@photo.thumb_url}
               alt=""
