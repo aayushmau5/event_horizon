@@ -1,7 +1,9 @@
 <Layouts.app current_path={@current_path} socket={@socket}>
   <div class="animate-fadeIn">
     <h1 class="font-[Handwriting] text-4xl font-bold mb-0">Work</h1>
-    <p class="text-(--projects-paragraph) mb-4">Checkout the work I have done :)</p>
+    <p class="text-(--projects-paragraph) mb-4">
+      Things I've built, places I've worked, and tools I reach for :)
+    </p>
     <div class="flex items-center gap-4 mb-4 text-sm">
       <.link navigate="/resume" class="project-card-link">
         <.icon name="hero-document-text" class="w-4 h-4" /> Resume
@@ -24,201 +26,82 @@
       </a>
     </div>
 
-    <h2 class="text-3xl font-bold mt-10 mb-4 font-[Handwriting]">Career</h2>
+    <section id="experience" class="work-section">
+      <.work_heading title="Experience" count={"#{length(@experience)} roles"} />
 
-    <div class="career-timeline">
-      <div class="career-item">
-        <p class="text-xs text-(--projects-paragraph) mb-0.5">
-          May 2025 – June 2026 (1 year 2 months)
-        </p>
-        <p class="font-semibold mb-0 leading-tight text-base">Software Engineer</p>
-        <p class="text-sm text-(--projects-paragraph) mb-0 mt-0">
-          <a
-            href="https://tractable.ai/"
-            target="_blank"
-            rel="noreferrer"
-            class="project-card-link inline"
-          >
-            Tractable
+      <a
+        :for={{job, i} <- Enum.with_index(@experience)}
+        href={job.url}
+        target="_blank"
+        rel="noreferrer"
+        class="work-row work-job-row work-in"
+        style={"--i: #{i}"}
+      >
+        <span class="work-mono work-accent work-job-date">{job.from} → {job.to}</span>
+        <span class="work-job-main">
+          <span class="work-title">{job.role}</span>
+          <span class="work-dim">{job.company}</span>
+        </span>
+        <span class="work-mono work-dim work-job-length">{job.short}</span>
+      </a>
+    </section>
+
+    <section id="projects" class="work-section">
+      <.work_heading title="Projects" count={"#{length(@projects)} things"} />
+
+      <div
+        :for={{project, i} <- Enum.with_index(@projects)}
+        class="work-row work-project-row work-in"
+        style={"--i: #{i}"}
+      >
+        <span class="work-mono work-accent">{pad(i + 1)}</span>
+        <span class="work-project-main">
+          <span class="work-project-name">
+            <a
+              href={project[:demo_link] || project.source_link}
+              target="_blank"
+              rel="noreferrer"
+              class="work-title"
+            >
+              {project.name}
+            </a>
+            <span :if={project[:wip]} class="work-mono work-wip">
+              [WIP 🌸]
+            </span>
+            <span :if={project[:dead]} class="work-mono work-dead">
+              [Dead <span class="work-flower">💐</span>]
+            </span>
+          </span>
+          <span class="work-dim work-project-desc">{project.description}</span>
+        </span>
+        <span class="work-mono work-dim work-project-stack">
+          {Enum.join(project.stack, " / ")}
+        </span>
+        <span class="work-mono work-project-links">
+          <a :if={project[:demo_link]} href={project.demo_link} target="_blank" rel="noreferrer">
+            demo ↗
           </a>
-        </p>
-        <p class="text-xs text-(--projects-paragraph) mb-0">Noida, U.P., India</p>
+          <a href={project.source_link} target="_blank" rel="noreferrer">src ↗</a>
+        </span>
       </div>
-      <div class="career-item">
-        <p class="text-xs text-(--projects-paragraph) mb-0.5">
-          June 2023 – April 2025 (1 year 11 months)
-        </p>
-        <p class="font-semibold mb-0 leading-tight text-base">
-          Founding Software Engineer (Full-Stack)
-        </p>
-        <p class="text-sm text-(--projects-paragraph) mb-0 mt-0">
-          <a
-            href="https://beatoven.ai/"
-            target="_blank"
-            rel="noreferrer"
-            class="project-card-link inline"
-          >
-            Beatoven.ai
-          </a>
-        </p>
-        <p class="text-xs text-(--projects-paragraph) mb-0">Remote, India</p>
+    </section>
+
+    <section id="skills" class="work-section">
+      <.work_heading
+        title="Skills"
+        count={"#{@skills |> Enum.map(&length(&1.items)) |> Enum.sum()} tools"}
+      />
+
+      <div
+        :for={{group, i} <- Enum.with_index(@skills)}
+        class="work-skill-line work-in"
+        style={"--i: #{i}"}
+      >
+        <span class="work-mono work-accent">{group.label}</span>
+        <span class="work-skill-names">
+          <span :for={name <- group.items}>{name}</span>
+        </span>
       </div>
-      <div class="career-item">
-        <p class="text-xs text-(--projects-paragraph) mb-0.5">
-          April 2022 – May 2023 (1 year 2 months)
-        </p>
-        <p class="font-semibold mb-0 leading-tight text-base">Full-Stack Intern</p>
-        <p class="text-sm text-(--projects-paragraph) mb-0 mt-0">
-          <a
-            href="https://beatoven.ai/"
-            target="_blank"
-            rel="noreferrer"
-            class="project-card-link inline"
-          >
-            Beatoven.ai
-          </a>
-        </p>
-        <p class="text-xs text-(--projects-paragraph) mb-0">Remote, India</p>
-      </div>
-      <div class="career-item">
-        <p class="text-xs text-(--projects-paragraph) mb-0.5">
-          June 2021 – December 2021 (7 months)
-        </p>
-        <p class="font-semibold mb-0 leading-tight text-base">Full-Stack Developer Intern</p>
-        <p class="text-sm text-(--projects-paragraph) mb-0 mt-0">
-          <a
-            href="https://basicroots.in/"
-            target="_blank"
-            rel="noreferrer"
-            class="project-card-link inline"
-          >
-            Basic Roots Consulting
-          </a>
-        </p>
-      </div>
-      <div class="career-item">
-        <p class="text-xs text-(--projects-paragraph) mb-0.5">
-          May 2021 – August 2021 (4 months)
-        </p>
-        <p class="font-semibold mb-0 leading-tight text-base">Google Summer of Code Mentee</p>
-        <p class="text-sm text-(--projects-paragraph) mb-0 mt-0">
-          <a
-            href="https://www.asyncapi.com/"
-            target="_blank"
-            rel="noreferrer"
-            class="project-card-link inline"
-          >
-            AsyncAPI
-          </a>
-        </p>
-      </div>
-    </div>
-
-    <h2 class="text-3xl font-bold mt-10 mb-0 font-[Handwriting]">Skills</h2>
-    <p class="text-(--projects-paragraph) text-sm mb-4">
-      Technologies I feel comfortable with. Though I keep experimenting with new/exciting ones.
-    </p>
-
-    <h4 class="text-sm font-semibold mt-4 mb-2 uppercase tracking-wider text-(--theme-one)">
-      Frontend
-    </h4>
-    <div class="skills-grid mb-4">
-      <.skill_box name="HTML" icon="html" />
-      <.skill_box name="CSS" icon="css" />
-      <.skill_box name="JavaScript" icon="javascript" />
-      <.skill_box name="TypeScript" icon="typescript" />
-      <.skill_box name="React" icon="react" />
-      <.skill_box name="NextJS" icon="nextjs" />
-      <.skill_box name="Svelte" icon="svelte" />
-      <.skill_box name="Phoenix" icon="phoenix" />
-    </div>
-
-    <h4 class="text-sm font-semibold mt-4 mb-2 uppercase tracking-wider text-(--theme-one)">
-      Backend
-    </h4>
-    <div class="skills-grid mb-4">
-      <.skill_box name="Elixir" icon="elixir" />
-      <.skill_box name="NodeJS" icon="nodejs" />
-      <.skill_box name="Deno" icon="deno" />
-      <.skill_box name="Python" icon="python" />
-      <.skill_box name="GraphQL" icon="graphql" />
-      <.skill_box name="Postgres" icon="postgresql" />
-      <.skill_box name="MongoDB" icon="mongodb" />
-    </div>
-
-    <h4 class="text-sm font-semibold mt-4 mb-2 uppercase tracking-wider text-(--theme-one)">
-      Tools
-    </h4>
-    <div class="skills-grid mb-4">
-      <.skill_box name="Git" icon="git" />
-      <.skill_box name="Vim" icon="vim" />
-      <.skill_box name="VSCode" icon="vscode" />
-      <.skill_box name="Linux" icon="linux" />
-      <.skill_box name="Figma" icon="figma" />
-      <.skill_box name="Docker" icon="docker" />
-      <.skill_box name="AWS" icon="aws" />
-    </div>
-
-    <h4 class="text-sm font-semibold mt-4 mb-2 uppercase tracking-wider text-(--theme-one)">
-      Familiar with
-    </h4>
-    <div class="skills-grid mb-4">
-      <.skill_box name="Rust" icon="rust" />
-      <.skill_box name="Go" icon="go" />
-    </div>
-
-    <h2 class="text-3xl font-bold mt-10 mb-4 font-[Handwriting]">Projects</h2>
-
-    <div class="projects-grid">
-      <.project_box
-        name="Blog Project"
-        description="A multi-user blog website made using React and NodeJS."
-        image={~p"/images/projects/blogs.png"}
-        source_link="https://github.com/aayushmau5/blog-frontend"
-        demo_link="https://aayushblogs.netlify.app/"
-      />
-      <.project_box
-        name="Projman"
-        description="A CLI project manager made using TypeScript and NodeJS."
-        image={~p"/images/projects/projman.png"}
-        source_link="https://github.com/aayushmau5/projman"
-        demo_link="https://www.npmjs.com/package/projman"
-      />
-      <.project_box
-        name="Members Only"
-        description="A private members only board made using EJS, Express & MongoDB."
-        image={~p"/images/projects/membersOnly.png"}
-        source_link="https://github.com/aayushmau5/members-only"
-        demo_link="https://sheltered-basin-30302.herokuapp.com"
-      />
-      <.project_box
-        name="Taburei"
-        description="A browser extension to manage and store tab clutter and restore them."
-        image={~p"/images/projects/taburei.png"}
-        source_link="https://github.com/osdc/TabuRei"
-        demo_link="https://addons.mozilla.org/en-US/firefox/addon/taburei/"
-      />
-      <.project_box
-        name="CV Generator"
-        description="A CV generator made using React and Headless Chrome backend in express."
-        image={~p"/images/projects/cv.png"}
-        source_link="https://github.com/aayushmau5/cv-generator"
-        demo_link="https://aayushmau5.github.io/cv-generator/"
-      />
-      <.project_box
-        name="aayushsahu.com"
-        description="My personal website. Built with NextJS."
-        image={~p"/images/projects/aayushsahu.png"}
-        source_link="https://www.github.com/aayushmau5/aayushsahu.com"
-        demo_link="https://www.aayushsahu.com"
-      />
-      <.project_box
-        name="Battleship"
-        description="Battleship game made using Elixir & Phoenix framework."
-        image={~p"/images/projects/battleship.png"}
-        source_link="https://www.github.com/aayushmau5/battleship"
-        demo_link="https://aayush-battleship.fly.dev/"
-      />
-    </div>
+    </section>
   </div>
 </Layouts.app>
