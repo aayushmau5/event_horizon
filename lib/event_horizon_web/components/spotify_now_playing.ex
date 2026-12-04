@@ -1,6 +1,9 @@
 defmodule EventHorizonWeb.Components.SpotifyNowPlaying do
   @moduledoc """
   Component for displaying Spotify now playing status.
+
+  Renders both the idle and playing states; the `SiteStats` JS hook
+  toggles them and fills the `data-np` fields as pulse updates arrive.
   """
 
   use Phoenix.Component
@@ -13,30 +16,31 @@ defmodule EventHorizonWeb.Components.SpotifyNowPlaying do
       href={if @now_playing, do: @now_playing["url"], else: "#"}
       target={if @now_playing, do: "_blank", else: ""}
       rel="noopener noreferrer"
+      data-np-link
       class="flex items-center gap-3 min-h-[75px] w-max bg-black/20 hover:bg-black/30 px-5 py-2.5 rounded-2xl transition-all duration-200 no-underline"
     >
       <.spotify_icon />
       <div class="text-sm">
-        <.play_message now_playing={@now_playing} />
+        <div data-np-idle class={["text-gray-400", @now_playing && "hidden"]}>
+          Nothing playing at the moment
+        </div>
+        <div data-np-playing class={[!@now_playing && "hidden"]}>
+          <div class="text-xs text-gray-400">Currently playing</div>
+          <div class="text-white font-medium" data-np="name">{field(@now_playing, "name")}</div>
+          <div class="text-xs text-gray-300" data-np="artists">
+            {field(@now_playing, "artists")}
+          </div>
+          <div class="text-xs text-gray-400" data-np="album_name">
+            {field(@now_playing, "album_name")}
+          </div>
+        </div>
       </div>
     </a>
     """
   end
 
-  defp play_message(%{now_playing: nil} = assigns) do
-    ~H"""
-    <div class="text-gray-400">Nothing playing at the moment</div>
-    """
-  end
-
-  defp play_message(assigns) do
-    ~H"""
-    <div class="text-xs text-gray-400">Currently playing</div>
-    <div class="text-white font-medium">{@now_playing["name"]}</div>
-    <div class="text-xs text-gray-300">{@now_playing["artists"]}</div>
-    <div class="text-xs text-gray-400">{@now_playing["album_name"]}</div>
-    """
-  end
+  defp field(nil, _key), do: nil
+  defp field(now_playing, key), do: now_playing[key]
 
   defp spotify_icon(assigns) do
     ~H"""

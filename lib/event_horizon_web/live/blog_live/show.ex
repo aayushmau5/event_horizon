@@ -3,13 +3,10 @@ defmodule EventHorizonWeb.BlogLive.Show do
   import EventHorizonWeb.BlogComponents
 
   alias EventHorizon.Blog.Article
-  alias EventHorizon.Presence
+  alias EventHorizon.Pulse
   alias EventHorizon.PubSubContract
   alias EventHorizon.RateLimiter
-  alias EhaPubsubMessages.Analytics.{BlogVisit, BlogLike, BlogComment, BlogStatRequest}
-  alias EhaPubsubMessages.Stats.BlogUpdated
-  alias EhaPubsubMessages.Presence.{BlogPresence, PresenceRequest}
-  alias EhaPubsubMessages.Topics
+  alias EhaPubsubMessages.Analytics.{BlogLike, BlogComment}
 
   @pubsub EventHorizon.PubSub
   @max_author_length 50
@@ -30,7 +27,10 @@ defmodule EventHorizonWeb.BlogLive.Show do
           |> assign(:client_ip, EventHorizon.ClientIP.from_session(session))
           |> setup_analytics(post)
 
-        adjacent_posts = EventHorizon.Blog.get_adjacent_articles(post.slug)
+        adjacent_posts =
+          post.slug
+          |> EventHorizon.Blog.get_adjacent_articles()
+          |> Map.new(fn {direction, article} -> {direction, without_body(article)} end)
 
         {:ok,
          socket
@@ -41,74 +41,20 @@ defmodule EventHorizonWeb.BlogLive.Show do
 
   defp setup_analytics(socket, post) do
     if connected?(socket) do
-      presence_topic = "presence:blog:#{post.slug}"
-      blog_stats_topic = Topics.blog_stats(slug: post.slug)
-
-      # Subscribe to presence changes
-      Phoenix.PubSub.subscribe(@pubsub, presence_topic)
-
-      # Subscribe to blog-specific stats updates (dynamic topic)
-      Phoenix.PubSub.subscribe(@pubsub, blog_stats_topic)
-
-      # Subscribe to presence requests from remote
-      PubSubContract.subscribe!(@pubsub, PresenceRequest)
-
-      # Track this viewer by IP to dedupe multiple tabs
-      user_ip = socket.assigns.client_ip
-
-      Presence.track(self(), presence_topic, socket.id, %{
-        joined_at: System.system_time(:second),
-        ip: user_ip
-      })
-
-      # Only publish visit if this is the first tab for this IP
-      if first_visit_for_ip?(presence_topic, user_ip) do
-        PubSubContract.publish!(@pubsub, BlogVisit.new!(slug: post.slug))
-      else
-        PubSubContract.publish!(@pubsub, BlogStatRequest.new!(slug: post.slug))
-      end
-
-      current_viewers = count_presence(presence_topic)
-      assign(socket, current_viewers: current_viewers, stats: default_stats())
-    else
-      assign(socket, current_viewers: 0, stats: default_stats())
+      Phoenix.PubSub.subscribe(@pubsub, Pulse.blog_content_topic(post.slug))
     end
+
+    blog = Pulse.blog(post.slug)
+
+    assign(socket,
+      blog_live: Pulse.blog_live(post.slug),
+      stats: %{likes: blog.likes, comments: blog.comments, has_liked: false}
+    )
   end
 
-  # Handle stats updates from remote node (contract message)
   @impl true
-  def handle_info(
-        %BlogUpdated{slug: slug, visits: visits, likes: likes, comments: comments},
-        socket
-      ) do
-    if slug == socket.assigns.post.slug do
-      stats = %{
-        visits: visits,
-        likes: likes,
-        has_liked: socket.assigns.stats.has_liked,
-        comments: comments
-      }
-
-      {:noreply, assign(socket, :stats, stats)}
-    else
-      {:noreply, socket}
-    end
-  end
-
-  # Handle presence changes
-  def handle_info(%Phoenix.Socket.Broadcast{event: "presence_diff"}, socket) do
-    presence_topic = "presence:blog:#{socket.assigns.post.slug}"
-    current_viewers = count_presence(presence_topic)
-    {:noreply, assign(socket, :current_viewers, current_viewers)}
-  end
-
-  # Handle remote presence request - respond with current count for this blog (contract message)
-  def handle_info(%PresenceRequest{type: :blog}, socket) do
-    slug = socket.assigns.post.slug
-    count = count_presence("presence:blog:#{slug}")
-    msg = BlogPresence.new!(slug: slug, count: count)
-    PubSubContract.publish!(@pubsub, msg)
-    {:noreply, socket}
+  def handle_info({:blog_content, content}, socket) do
+    {:noreply, assign(socket, :stats, Map.merge(socket.assigns.stats, content))}
   end
 
   def handle_info(_msg, socket), do: {:noreply, socket}
@@ -168,6 +114,9 @@ defmodule EventHorizonWeb.BlogLive.Show do
     {:noreply, socket}
   end
 
+  defp without_body(nil), do: nil
+  defp without_body(article), do: %{article | body: nil, toc: []}
+
   defp normalize_author(author) when is_binary(author) do
     case String.trim(author) do
       "" -> "Anonymous"
@@ -188,25 +137,4 @@ defmodule EventHorizonWeb.BlogLive.Show do
   end
 
   defp valid_comment?(_content), do: false
-
-  defp count_presence(topic) do
-    Presence.list(topic)
-    |> Enum.flat_map(fn {_key, %{metas: metas}} -> Enum.map(metas, & &1.ip) end)
-    |> Enum.uniq()
-    |> length()
-  end
-
-  defp first_visit_for_ip?(topic, ip) do
-    ip_count =
-      Presence.list(topic)
-      |> Enum.flat_map(fn {_key, %{metas: metas}} -> Enum.map(metas, & &1.ip) end)
-      |> Enum.count(&(&1 == ip))
-
-    ip_count == 1
-  end
-
-  # A placeholder value until we get real data from remote node
-  defp default_stats do
-    %{visits: 1, likes: 0, has_liked: false, comments: []}
-  end
 end

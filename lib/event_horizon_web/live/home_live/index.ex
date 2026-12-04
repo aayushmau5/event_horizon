@@ -5,7 +5,7 @@ defmodule EventHorizonWeb.HomeLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
-    recent_posts = Blog.recent_articles(4)
+    recent_posts = Enum.map(Blog.recent_articles(4), &%{&1 | body: nil, toc: []})
 
     {:ok,
      socket

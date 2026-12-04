@@ -7,7 +7,7 @@ defmodule EventHorizonWeb.NotFoundLive do
 
   def render(assigns) do
     ~H"""
-    <Layouts.app current_path={@current_path} socket={@socket}>
+    <Layouts.app current_path={@current_path} socket={@socket} overlays={@overlays}>
       <div class="text-center mb-20 animate-fadeIn">
         <div class="w-[60%] h-auto mx-auto my-4">
           <img src={~p"/images/cat.jpg"} alt="Cat image" class="rounded-lg" />

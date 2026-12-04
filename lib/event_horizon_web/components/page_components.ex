@@ -5,6 +5,7 @@ defmodule EventHorizonWeb.PageComponents do
   import EventHorizonWeb.CoreComponents, only: [icon: 1]
   import EventHorizonWeb.CommandBar, only: [show_command_bar: 1]
   import EventHorizonWeb.ThemeSwitcher, only: [theme_switcher: 1]
+  import EventHorizonWeb.Components.SpotifyNowPlaying, only: [spotify_now_playing: 1]
 
   attr :current_path, :string, default: ""
 
@@ -107,6 +108,24 @@ defmodule EventHorizonWeb.PageComponents do
     """
   end
 
+  attr :stats, :map, required: true
+
+  defp site_stats(assigns) do
+    ~H"""
+    <div id="site-stats" class="site-stats-container" phx-hook="SiteStats" phx-update="ignore">
+      <div class="site-stats">
+        <span class="site-stats-item">
+          <span class="online-dot"></span>
+          <span data-stat="online">{max(@stats.online, 1)}</span> online
+        </span>
+        <span class="site-stats-separator">·</span>
+        <span class="site-stats-item"><span data-stat="visits">{@stats.visits}</span> visits</span>
+      </div>
+      <.spotify_now_playing now_playing={@stats.now_playing} />
+    </div>
+    """
+  end
+
   attr :socket, :any, default: nil
 
   def footer(assigns) do
@@ -182,9 +201,7 @@ defmodule EventHorizonWeb.PageComponents do
       </div>
       <div class="footerContent">
         <%= if @socket do %>
-          <div class="site-stats-container">
-            {live_render(@socket, EventHorizonWeb.SiteStatsLive, id: "site-stats", sticky: true)}
-          </div>
+          <.site_stats stats={EventHorizon.Pulse.snapshot()} />
         <% end %>
         <div class="footerTop">
           <.theme_switcher />

@@ -10,9 +10,9 @@ defmodule EventHorizonWeb.JukeboxLive do
   use EventHorizonWeb, :live_view
 
   alias EventHorizon.Presence
+  alias EventHorizon.Pulse
 
   @pubsub EventHorizon.PubSub
-  @presence_topic "presence:jukebox"
   @base_url "https://phoenix.aayushsahu.com/uploads/e769fab2-87f3-4a7e-92a3-c0380aae00b0"
 
   @tracks [
@@ -107,11 +107,11 @@ defmodule EventHorizonWeb.JukeboxLive do
 
     total_listeners =
       if connected?(socket) do
-        Phoenix.PubSub.subscribe(@pubsub, @presence_topic)
+        Phoenix.PubSub.subscribe(@pubsub, Pulse.topic())
 
-        Presence.track(self(), @presence_topic, presence_key, %{tracks: []})
+        Presence.track(self(), Pulse.jukebox_topic(), presence_key, %{tracks: []})
 
-        compute_total_listeners()
+        Pulse.snapshot().listeners
       else
         0
       end
@@ -365,6 +365,10 @@ defmodule EventHorizonWeb.JukeboxLive do
     <script :type={Phoenix.LiveView.ColocatedHook} name=".JukeboxClickOutside">
       export default {
         mounted() {
+          if (sessionStorage.getItem("overlay_autoopen") === "jukebox") {
+            sessionStorage.removeItem("overlay_autoopen");
+            this.el.querySelector("#jukebox-bubble-btn")?.click();
+          }
           this._onClickOutside = (e) => {
             const panel = this.el.querySelector('#jukebox-panel');
             if (panel && panel.style.display !== 'none' && !this.el.contains(e.target)) {
@@ -440,8 +444,8 @@ defmodule EventHorizonWeb.JukeboxLive do
   end
 
   @impl true
-  def handle_info(%Phoenix.Socket.Broadcast{event: "presence_diff"}, socket) do
-    {:noreply, assign(socket, total_listeners: compute_total_listeners())}
+  def handle_info(%Phoenix.Socket.Broadcast{event: "stats", payload: stats}, socket) do
+    {:noreply, assign(socket, total_listeners: stats.listeners)}
   end
 
   def handle_info(_msg, socket), do: {:noreply, socket}
@@ -464,19 +468,12 @@ defmodule EventHorizonWeb.JukeboxLive do
 
   defp update_presence(socket) do
     tracks = MapSet.to_list(socket.assigns.playing)
-    Presence.update(self(), @presence_topic, socket.assigns.presence_key, %{tracks: tracks})
+    Presence.update(self(), Pulse.jukebox_topic(), socket.assigns.presence_key, %{tracks: tracks})
     socket
   end
 
   defp generate_presence_key do
     :crypto.strong_rand_bytes(8) |> Base.url_encode64(padding: false)
-  end
-
-  defp compute_total_listeners do
-    Presence.list(@presence_topic)
-    |> Enum.count(fn {_key, %{metas: metas}} ->
-      Enum.any?(metas, fn m -> Map.get(m, :tracks, []) != [] end)
-    end)
   end
 
   defp play_lofi(socket, track_id) do

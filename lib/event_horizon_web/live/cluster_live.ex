@@ -28,7 +28,7 @@ defmodule EventHorizonWeb.ClusterLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app current_path={@current_path} socket={@socket}>
+    <Layouts.app current_path={@current_path} socket={@socket} overlays={@overlays}>
       <h1 class="font-bold font-[Handwriting] mb-4 text-[2.5rem]">Cluster</h1>
       <p class="text-(--font-color)">
         This app is hosted on fly.io. I have two other elixir apps hosted on fly.io at different regions.

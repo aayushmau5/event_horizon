@@ -11,8 +11,8 @@ defmodule EventHorizonWeb.Endpoint do
     same_site: "Lax"
   ]
 
-  socket "/live", Phoenix.LiveView.Socket,
-    websocket: [connect_info: [:user_agent, session: @session_options]],
+  socket "/live", EventHorizonWeb.LiveViewSocket,
+    websocket: [connect_info: [:user_agent, session: @session_options], fullsweep_after: 0],
     longpoll: [connect_info: [:user_agent, session: @session_options]]
 
   # Allow cross-origin access to the RSS feed

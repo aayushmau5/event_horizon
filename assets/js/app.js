@@ -26,6 +26,7 @@ import { hooks as colocatedHooks } from "phoenix-colocated/event_horizon";
 import topbar from "../vendor/topbar";
 import { Tilt } from "./hooks/tilt";
 import { FooterWaves } from "./hooks/footer_waves";
+import { BlogStats, ChatUnread, joinPulse, SiteStats } from "./pulse";
 
 const ResetForm = {
   mounted() {
@@ -37,13 +38,31 @@ const ResetForm = {
   },
 };
 
+const OVERLAYS_KEY = "enabled_overlays";
+
+function enabledOverlays() {
+  try {
+    const overlays = JSON.parse(localStorage.getItem(OVERLAYS_KEY));
+    return Array.isArray(overlays) ? overlays : [];
+  } catch {
+    return [];
+  }
+}
+
+window.addEventListener("overlay:enable", ({ detail }) => {
+  const overlays = new Set(enabledOverlays());
+  overlays.add(detail.name);
+  localStorage.setItem(OVERLAYS_KEY, JSON.stringify([...overlays]));
+  sessionStorage.setItem("overlay_autoopen", detail.name);
+});
+
 const csrfToken = document
   .querySelector("meta[name='csrf-token']")
   .getAttribute("content");
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
-  params: { _csrf_token: csrfToken },
-  hooks: { ...colocatedHooks, ResetForm, Tilt, FooterWaves },
+  params: () => ({ _csrf_token: csrfToken, overlays: enabledOverlays() }),
+  hooks: { ...colocatedHooks, ResetForm, Tilt, FooterWaves, SiteStats, BlogStats, ChatUnread },
 });
 
 // Show progress bar on live navigation and form submits
@@ -73,6 +92,7 @@ window.addEventListener("theme-changed", () => {
 
 // connect if there are any LiveViews on the page
 liveSocket.connect();
+joinPulse(liveSocket);
 
 // expose liveSocket on window for web console debug logs and latency simulation:
 // >> liveSocket.enableDebug()

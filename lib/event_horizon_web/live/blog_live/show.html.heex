@@ -1,4 +1,4 @@
-<Layouts.app current_path={@current_path} socket={@socket}>
+<Layouts.app current_path={@current_path} socket={@socket} overlays={@overlays}>
   <div class="min-h-screen text-(--text-color) animate-fadeIn">
     <h1 class="text-(--blog-headers) text-4xl font-bold font-[handwriting]">{@post.title}</h1>
     <p class="text-(--blog-description) text-sm my-4">{@post.description}</p>
@@ -9,9 +9,11 @@
       {" · "}
       <span>{@post.read_minutes} min read</span>
       {" · "}
-      <span>{@current_viewers} reading right now</span>
-      {" · "}
-      <span>{@stats.visits} views</span>
+      <span id="blog-live-stats" phx-hook="BlogStats" phx-update="ignore" data-slug={@post.slug}>
+        <span data-stat="viewers">{max(@blog_live.viewers, 1)}</span>
+        reading right now · <span data-stat="visits">{@blog_live.visits}</span>
+        views
+      </span>
     </p>
 
     <.blog_tags_container :if={length(@post.tags) != 0}>

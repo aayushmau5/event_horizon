@@ -11,7 +11,7 @@ defmodule EventHorizonWeb.ChatLive do
   alias EventHorizon.RateLimiter
 
   @pubsub EventHorizon.PubSub
-  @topic "chat:lobby"
+  @topic EventHorizon.Pulse.chat_topic()
   @max_message_length 280
   @message_limit 5
   @message_window :timer.seconds(5)
@@ -245,6 +245,10 @@ defmodule EventHorizonWeb.ChatLive do
     <script :type={Phoenix.LiveView.ColocatedHook} name=".ChatClickOutside">
       export default {
         mounted() {
+          if (sessionStorage.getItem("overlay_autoopen") === "chat") {
+            sessionStorage.removeItem("overlay_autoopen");
+            this.el.querySelector("#chat-bubble-btn")?.click();
+          }
           const stored = localStorage.getItem("chat_user_id");
           if (stored) {
             this.pushEvent("restore_identity", {user_id: stored});

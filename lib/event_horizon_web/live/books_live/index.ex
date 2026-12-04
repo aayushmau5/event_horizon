@@ -163,7 +163,7 @@ defmodule EventHorizonWeb.BooksLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app current_path={@current_path} socket={@socket}>
+    <Layouts.app current_path={@current_path} socket={@socket} overlays={@overlays}>
       <div class="animate-fadeIn">
         <h1 class="font-[Handwriting] text-4xl font-bold mb-4">Books</h1>
 

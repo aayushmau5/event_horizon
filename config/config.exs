@@ -20,7 +20,7 @@ config :event_horizon, EventHorizonWeb.Endpoint,
     layout: false
   ],
   pubsub_server: EventHorizon.PubSub,
-  live_view: [signing_salt: "6sWRZO30"]
+  live_view: [signing_salt: "6sWRZO30", hibernate_after: 2_000]
 
 # Configure esbuild (the version is required)
 config :esbuild,

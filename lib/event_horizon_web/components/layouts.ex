@@ -31,6 +31,10 @@ defmodule EventHorizonWeb.Layouts do
   attr :current_path, :string, default: nil
   attr :socket, :any, default: nil, doc: "the LiveView socket for embedding live_render"
 
+  attr :overlays, :list,
+    default: [],
+    doc: "overlays (chat, jukebox) the visitor has opened before"
+
   attr :current_scope, :map,
     default: nil,
     doc: "the current [scope](https://hexdocs.pm/phoenix/scopes.html)"
@@ -47,11 +51,56 @@ defmodule EventHorizonWeb.Layouts do
     </main>
     <.footer socket={@socket} />
     <%= if @socket do %>
-      {live_render(@socket, EventHorizonWeb.JukeboxLive, id: "jukebox-overlay", sticky: true)}
-      {live_render(@socket, EventHorizonWeb.ChatLive, id: "chat-overlay", sticky: true)}
+      <%= if "jukebox" in @overlays do %>
+        {live_render(@socket, EventHorizonWeb.JukeboxLive, id: "jukebox-overlay", sticky: true)}
+      <% else %>
+        <.jukebox_placeholder />
+      <% end %>
+      <%= if "chat" in @overlays do %>
+        {live_render(@socket, EventHorizonWeb.ChatLive, id: "chat-overlay", sticky: true)}
+      <% else %>
+        <.chat_placeholder />
+      <% end %>
     <% end %>
     <.command_bar id="command-bar" />
     """
+  end
+
+  defp jukebox_placeholder(assigns) do
+    ~H"""
+    <div id="jukebox-placeholder" class="jukebox-overlay">
+      <button
+        id="jukebox-placeholder-btn"
+        class="jukebox-bubble-btn"
+        phx-click={enable_overlay("jukebox")}
+        aria-label="Open jukebox"
+      >
+        <span class="jukebox-bubble-icon">♪</span>
+        <span class="jukebox-bubble-text">Jukebox</span>
+      </button>
+    </div>
+    """
+  end
+
+  defp chat_placeholder(assigns) do
+    ~H"""
+    <div id="chat-placeholder" class="chat-overlay">
+      <button
+        id="chat-placeholder-btn"
+        class="chat-bubble-btn"
+        phx-click={enable_overlay("chat")}
+        aria-label="Open chat"
+      >
+        <span class="chat-bubble-text">~/chat</span>
+        <span id="chat-placeholder-unread" class="contents" phx-hook="ChatUnread" phx-update="ignore"></span>
+      </button>
+    </div>
+    """
+  end
+
+  defp enable_overlay(name) do
+    JS.dispatch("overlay:enable", detail: %{name: name})
+    |> JS.push("enable_overlay", value: %{name: name})
   end
 
   @doc """
