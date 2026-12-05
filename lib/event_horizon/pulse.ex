@@ -58,6 +58,15 @@ defmodule EventHorizon.Pulse do
   """
   def blog(slug), do: lookup({:blog, slug}, @empty_blog)
 
+  @doc """
+  Returns whether stats for a post have arrived from the Accumulator.
+  """
+  def blog_cached?(slug) do
+    :ets.member(@table, {:blog, slug})
+  rescue
+    ArgumentError -> false
+  end
+
   defp lookup(key, default) do
     case :ets.lookup(@table, key) do
       [{^key, value}] -> value
@@ -192,6 +201,10 @@ defmodule EventHorizon.Pulse do
   defp publish(:site, state) do
     snapshot = %{state.snapshot | online: count_online(), listeners: count_listeners()}
 
+    if snapshot.online != state.published.online do
+      PubSubContract.publish!(@pubsub, SitePresence.new!(count: snapshot.online))
+    end
+
     if snapshot != state.published do
       :ets.insert(@table, {:snapshot, snapshot})
       Phoenix.Channel.Server.local_broadcast(@pubsub, @topic, "stats", snapshot)
@@ -202,8 +215,13 @@ defmodule EventHorizon.Pulse do
 
   defp publish({:blog, slug}, state) do
     live = %{viewers: count_readers(slug), visits: blog(slug).visits}
+    previous = Map.get(state.blog_live, slug)
 
-    if live != Map.get(state.blog_live, slug) do
+    if previous == nil or live.viewers != previous.viewers do
+      PubSubContract.publish!(@pubsub, BlogPresence.new!(slug: slug, count: live.viewers))
+    end
+
+    if live != previous do
       :ets.insert(@table, {{:blog_live, slug}, live})
       Phoenix.Channel.Server.local_broadcast(@pubsub, blog_topic(slug), "stats", live)
     end

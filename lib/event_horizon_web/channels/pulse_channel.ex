@@ -12,7 +12,10 @@ defmodule EventHorizonWeb.PulseChannel do
   alias EventHorizon.Presence
   alias EventHorizon.Pulse
   alias EventHorizon.PubSubContract
+  alias EventHorizon.RateLimiter
   alias EhaPubsubMessages.Analytics.{BlogStatRequest, BlogVisit, SiteVisit}
+
+  @visit_window :timer.minutes(30)
 
   @impl true
   def join("pulse", _payload, socket) do
@@ -31,7 +34,9 @@ defmodule EventHorizonWeb.PulseChannel do
 
   @impl true
   def handle_info(:track_visit, socket) do
-    if track_first?(Pulse.site_topic(), socket.assigns.client_ip) do
+    ip = socket.assigns.client_ip
+
+    if track_first?(Pulse.site_topic(), ip) and counted?(:site_visit, ip) do
       publish(SiteVisit.new!(user_agent: socket.assigns.user_agent))
     end
 
@@ -39,10 +44,17 @@ defmodule EventHorizonWeb.PulseChannel do
   end
 
   def handle_info({:track_reader, slug}, socket) do
-    if track_first?(Pulse.blog_presence_topic(slug), socket.assigns.client_ip) do
-      publish(BlogVisit.new!(slug: slug))
-    else
-      publish(BlogStatRequest.new!(slug: slug))
+    ip = socket.assigns.client_ip
+
+    cond do
+      track_first?(Pulse.blog_presence_topic(slug), ip) and counted?({:blog_visit, slug}, ip) ->
+        publish(BlogVisit.new!(slug: slug))
+
+      not Pulse.blog_cached?(slug) ->
+        publish(BlogStatRequest.new!(slug: slug))
+
+      true ->
+        :ok
     end
 
     {:noreply, socket, :hibernate}
@@ -56,6 +68,8 @@ defmodule EventHorizonWeb.PulseChannel do
 
     first?
   end
+
+  defp counted?(bucket, ip), do: RateLimiter.hit(bucket, ip, 1, @visit_window) == :ok
 
   defp publish(message), do: PubSubContract.publish!(EventHorizon.PubSub, message)
 end
