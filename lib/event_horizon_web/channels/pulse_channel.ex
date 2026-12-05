@@ -9,6 +9,7 @@ defmodule EventHorizonWeb.PulseChannel do
 
   use Phoenix.Channel
 
+  alias EventHorizon.ChatAmbient
   alias EventHorizon.Presence
   alias EventHorizon.Pulse
   alias EventHorizon.PubSubContract
@@ -49,6 +50,7 @@ defmodule EventHorizonWeb.PulseChannel do
     cond do
       track_first?(Pulse.blog_presence_topic(slug), ip) and counted?({:blog_visit, slug}, ip) ->
         publish(BlogVisit.new!(slug: slug))
+        ChatAmbient.reading(slug)
 
       not Pulse.blog_cached?(slug) ->
         publish(BlogStatRequest.new!(slug: slug))

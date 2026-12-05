@@ -12,6 +12,7 @@ defmodule EventHorizon.Pulse do
 
   use GenServer
 
+  alias EventHorizon.ChatAmbient
   alias EventHorizon.Presence
   alias EventHorizon.PubSubContract
   alias EhaPubsubMessages.Analytics.SiteStatRequest
@@ -131,6 +132,8 @@ defmodule EventHorizon.Pulse do
     {:noreply, schedule(state, :site)}
   end
 
+  def handle_info({:chat_message, %{kind: :ambient}}, state), do: {:noreply, state}
+
   def handle_info({:chat_message, _message}, state) do
     Phoenix.Channel.Server.local_broadcast(@pubsub, @topic, "chat", %{})
     {:noreply, state}
@@ -140,6 +143,7 @@ defmodule EventHorizon.Pulse do
     previous = Map.get(state.blogs, slug)
     blog = %{visits: update.visits, likes: update.likes, comments: update.comments}
     :ets.insert(@table, {{:blog, slug}, blog})
+    announce_activity(slug, previous, blog)
 
     if previous == nil or Map.delete(previous, :visits) != Map.delete(blog, :visits) do
       Phoenix.PubSub.local_broadcast(
@@ -197,6 +201,14 @@ defmodule EventHorizon.Pulse do
   end
 
   defp now, do: System.monotonic_time(:millisecond)
+
+  defp announce_activity(_slug, nil, _blog), do: :ok
+
+  defp announce_activity(slug, previous, blog) do
+    if blog.likes > previous.likes, do: ChatAmbient.liked(slug)
+    if length(blog.comments) > length(previous.comments), do: ChatAmbient.commented(slug)
+    :ok
+  end
 
   defp publish(:site, state) do
     snapshot = %{state.snapshot | online: count_online(), listeners: count_listeners()}
