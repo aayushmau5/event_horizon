@@ -169,7 +169,8 @@
 }
 
 .bento-box:hover {
-    border-color: color-mix(in srgb, var(--theme-one) 40%, transparent);
+    border-width: 0;
+    padding: calc(0.5rem + 1px) calc(0.6rem + 1px);
     background-color: color-mix(in srgb, var(--text-color) 8%, var(--background));
     transform: translateY(-2px);
     box-shadow:

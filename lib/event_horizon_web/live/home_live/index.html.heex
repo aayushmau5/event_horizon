@@ -49,7 +49,7 @@
       <div class="bento-grid" style="margin-top: 3rem;">
         <%!-- Latest post — hero card --%>
         <% [latest | rest] = @recent_posts %>
-        <.link navigate={"/blog/#{latest.slug}"} class="bento-box bento-hero">
+        <.link navigate={"/blog/#{latest.slug}"} class="sketch-hover bento-box bento-hero">
           <div class="bento-content">
             <span class="bento-overline">Latest post</span>
             <span class="bento-label">{latest.title}</span>
@@ -59,7 +59,7 @@
         </.link>
 
         <%!-- Recent posts --%>
-        <div class="bento-box bento-recent">
+        <div class="sketch-hover bento-box bento-recent">
           <div class="bento-backdrop">
             <img
               src={~p"/images/home/bento/dawn.webp"}
@@ -85,7 +85,7 @@
         </div>
 
         <%!-- Navigation cards — row 1: All posts + Projects --%>
-        <.link navigate="/blog" class="bento-box bento-half">
+        <.link navigate="/blog" class="sketch-hover bento-box bento-half">
           <div class="bento-backdrop">
             <img
               src={~p"/images/home/bento/blog-page.webp"}
@@ -103,7 +103,7 @@
             <span class="bento-meta">{@blog_count} Articles</span>
           </div>
         </.link>
-        <.link navigate="/work" class="bento-box bento-half">
+        <.link navigate="/work" class="sketch-hover bento-box bento-half">
           <div class="bento-backdrop">
             <img
               src={~p"/images/home/bento/work.webp"}
@@ -123,7 +123,7 @@
         </.link>
 
         <%!-- Navigation cards — row 2: About me + Uses --%>
-        <.link navigate="/about" class="bento-box bento-half">
+        <.link navigate="/about" class="sketch-hover bento-box bento-half">
           <div class="bento-backdrop">
             <img
               src={~p"/images/home/bento/megu.webp"}
@@ -141,7 +141,7 @@
             <span class="bento-meta">The human and the cat</span>
           </div>
         </.link>
-        <.link navigate="/uses" class="bento-box bento-half">
+        <.link navigate="/uses" class="sketch-hover bento-box bento-half">
           <div class="bento-backdrop">
             <img
               src={~p"/images/home/bento/desk.webp"}
@@ -161,7 +161,7 @@
             <span class="bento-meta">My stack & tools</span>
           </div>
         </.link>
-        <.link navigate="/books" class="bento-box">
+        <.link navigate="/books" class="sketch-hover bento-box">
           <div class="bento-backdrop">
             <img
               src={~p"/images/home/bento/book.webp"}
@@ -179,7 +179,7 @@
             <span class="bento-meta">What I'm reading</span>
           </div>
         </.link>
-        <.link navigate="/photos" class="bento-box">
+        <.link navigate="/photos" class="sketch-hover bento-box">
           <div class="bento-backdrop">
             <img
               src={~p"/images/home/bento/sky.webp"}
@@ -197,7 +197,7 @@
             <span class="bento-meta">Through a lens</span>
           </div>
         </.link>
-        <.link navigate="/contact" class="bento-box">
+        <.link navigate="/contact" class="sketch-hover bento-box">
           <div class="bento-content">
             <span class="bento-icon">
               <.icon name="hero-chat-bubble-left-right" class="w-5 h-5" />
@@ -206,7 +206,7 @@
             <span class="bento-meta">Say hello</span>
           </div>
         </.link>
-        <.link navigate="/cluster" class="bento-box">
+        <.link navigate="/cluster" class="sketch-hover bento-box">
           <div class="bento-content">
             <span class="bento-icon"><.icon name="hero-circle-stack" class="w-5 h-5" /></span>
             <span class="bento-label">Cluster</span>

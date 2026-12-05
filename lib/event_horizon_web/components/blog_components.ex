@@ -171,7 +171,10 @@ defmodule EventHorizonWeb.BlogComponents do
         <span class="catalogRule"></span>
         <span class="catalogCount">{pad_number(@entry.year_count, 2)} entries</span>
       </div>
-      <.link navigate={"/blog/#{@entry.article.slug}"} class="catalogRow">
+      <.link
+        navigate={"/blog/#{@entry.article.slug}"}
+        class="catalogRow sketch-hover sketch-hover-row"
+      >
         <span class="catalogMeta catalogNo">{pad_number(@entry.number, 3)}</span>
         <span class="catalogMain">
           <span class="catalogTitle">{@entry.article.title}</span>

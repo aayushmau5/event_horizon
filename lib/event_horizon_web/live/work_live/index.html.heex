@@ -34,7 +34,7 @@
         href={job.url}
         target="_blank"
         rel="noreferrer"
-        class="work-row work-job-row work-in"
+        class="work-row work-job-row work-in sketch-hover sketch-hover-row"
         style={"--i: #{i}"}
       >
         <span class="work-mono work-accent work-job-date">{job.from} → {job.to}</span>
@@ -51,7 +51,7 @@
 
       <div
         :for={{project, i} <- Enum.with_index(@projects)}
-        class="work-row work-project-row work-in"
+        class="work-row work-project-row work-in sketch-hover sketch-hover-row"
         style={"--i: #{i}"}
       >
         <span class="work-mono work-accent">{pad(i + 1)}</span>

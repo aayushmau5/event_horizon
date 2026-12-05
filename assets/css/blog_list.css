@@ -72,8 +72,8 @@
 
 .catalogRow:hover,
 .catalogRow:focus-visible {
-    background-color: var(--text-color);
-    color: var(--background);
+    background-color: color-mix(in srgb, var(--text-color) 5%, transparent);
+    border-bottom-color: transparent;
     outline: none;
 }
 
@@ -95,11 +95,6 @@
     grid-row: 1;
     color: var(--link-color);
     opacity: 1;
-}
-
-.catalogRow:hover .catalogNo,
-.catalogRow:focus-visible .catalogNo {
-    color: inherit;
 }
 
 .catalogDate {

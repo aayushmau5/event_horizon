@@ -64,14 +64,9 @@
 
 .work-row:hover,
 .work-row:focus-visible {
-    background-color: var(--text-color);
-    color: var(--background);
+    background-color: color-mix(in srgb, var(--text-color) 5%, transparent);
+    border-bottom-color: transparent;
     outline: none;
-}
-
-.work-row:hover .work-accent,
-.work-row:focus-visible .work-accent {
-    color: inherit;
 }
 
 .work-row:hover .work-dim {
@@ -135,10 +130,6 @@
     color: var(--text-color);
 }
 
-.work-row:hover .work-wip {
-    color: inherit;
-}
-
 .work-project-desc {
     font-size: 0.8rem;
 }
@@ -158,10 +149,6 @@
 .work-project-links a:hover {
     color: var(--theme-two);
     text-decoration: underline;
-}
-
-.work-row:hover .work-project-links a {
-    color: inherit;
 }
 
 /* Skills: plain list */
