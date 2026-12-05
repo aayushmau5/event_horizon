@@ -16,6 +16,7 @@ defmodule EventHorizon.Application do
         EventHorizon.Pulse,
         EventHorizon.ChatBuffer,
         EventHorizon.RateLimiter,
+        {Registry, keys: :duplicate, name: EventHorizon.SocketRegistry},
         EventHorizon.Latency,
         # Start to serve requests, typically the last entry
         EventHorizonWeb.Endpoint

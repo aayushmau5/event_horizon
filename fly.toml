@@ -23,7 +23,7 @@ kill_signal = 'SIGTERM'
 
   [http_service.concurrency]
     type = 'connections'
-    hard_limit = 1000
+    hard_limit = 4000
     soft_limit = 1000
 
 [[vm]]
