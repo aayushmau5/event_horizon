@@ -72,7 +72,6 @@
 
 .catalogRow:hover,
 .catalogRow:focus-visible {
-    background-color: color-mix(in srgb, var(--text-color) 5%, transparent);
     border-bottom-color: transparent;
     outline: none;
 }
