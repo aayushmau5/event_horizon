@@ -189,7 +189,9 @@ This post is called "Perfect Days" because I had all the freedom and time to do 
 
 You, somewhere out there, let me tell you. There are bad days, and there are good days. Ultimately we pull through, and things work out sooner or later :)
 
-Here's Megatron:
+_See you on the next one!_
+
+Before you go, here's some Megatron tax:
 
 ![Megatron](/images/blog/perfect-days-2026/megatron.jpg)
 
