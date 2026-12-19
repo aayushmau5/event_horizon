@@ -21,7 +21,7 @@ defmodule EventHorizonWeb.PulseChannel do
   @impl true
   def join("pulse", _payload, socket) do
     send(self(), :track_visit)
-    {:ok, Pulse.snapshot(), socket}
+    {:ok, Map.put(Pulse.snapshot(), :days, Pulse.history()), socket}
   end
 
   def join("pulse:blog:" <> slug, _payload, socket) do

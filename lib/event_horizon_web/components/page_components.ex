@@ -5,7 +5,6 @@ defmodule EventHorizonWeb.PageComponents do
   import EventHorizonWeb.CoreComponents, only: [icon: 1]
   import EventHorizonWeb.CommandBar, only: [show_command_bar: 1]
   import EventHorizonWeb.ThemeSwitcher, only: [theme_switcher: 1]
-  import EventHorizonWeb.Components.SpotifyNowPlaying, only: [spotify_now_playing: 1]
 
   attr :current_path, :string, default: ""
 
@@ -112,17 +111,54 @@ defmodule EventHorizonWeb.PageComponents do
 
   defp site_stats(assigns) do
     ~H"""
-    <div id="site-stats" class="site-stats-container" phx-hook="SiteStats" phx-update="ignore">
-      <div class="site-stats">
-        <span class="site-stats-item">
-          <span class="online-dot"></span>
+    <section
+      id="site-stats"
+      aria-label="Site traffic"
+      class="site-stats mx-auto my-4"
+      phx-hook="SiteStats"
+      phx-update="ignore"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-2">
+          <span class="online-dot" aria-hidden="true"></span>
           <span data-stat="online">{max(@stats.online, 1)}</span> online
         </span>
-        <span class="site-stats-separator">·</span>
-        <span class="site-stats-item"><span data-stat="visits">{@stats.visits}</span> visits</span>
+        <a
+          id="site-dashboard"
+          class="group inline-flex items-center gap-2 hover:text-(--text-color) max-[400px]:gap-1"
+          href="https://phoenix.aayushsahu.com/daily-dashboard"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span data-stat="visits">{@stats.visits || "—"}</span>
+          visits <.icon name="hero-arrow-up-right" class="size-3.5 group-hover:text-(--theme-one)" />
+          <span class="sr-only">Open daily dashboard in a new tab</span>
+        </a>
       </div>
-      <.spotify_now_playing now_playing={@stats.now_playing} />
-    </div>
+      <figure id="visit-history" hidden>
+        <div class="relative mt-3 mb-2">
+          <div id="visit-bars" aria-hidden="true"></div>
+          <input
+            id="visit-day"
+            type="range"
+            min="0"
+            aria-label="Daily visits over the last 30 days, UTC"
+            aria-describedby="visit-period"
+            class="absolute inset-0 h-full w-full cursor-crosshair opacity-0"
+          />
+        </div>
+        <figcaption class="flex items-center justify-between gap-2">
+          <span id="visit-period">
+            <span class="max-[360px]:hidden">30 days</span><span class="min-[360px]:hidden">30d</span><span
+              id="visit-scale"
+              title="Logarithmic scale keeps quiet days visible next to spikes"
+              hidden
+            > · log<span class="max-[400px]:sr-only"> scale</span></span>
+          </span>
+          <span id="visit-readout"></span>
+        </figcaption>
+      </figure>
+    </section>
     """
   end
 
@@ -200,9 +236,6 @@ defmodule EventHorizonWeb.PageComponents do
         </div>
       </div>
       <div class="footerContent">
-        <%= if @socket do %>
-          <.site_stats stats={EventHorizon.Pulse.snapshot()} />
-        <% end %>
         <div class="footerTop">
           <.theme_switcher />
         </div>
@@ -274,6 +307,8 @@ defmodule EventHorizonWeb.PageComponents do
             </div>
           </div>
         </div>
+
+        <.site_stats :if={@socket} stats={EventHorizon.Pulse.snapshot()} />
 
         <div class="footerBadges">
           <img

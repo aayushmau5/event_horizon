@@ -97,7 +97,10 @@ test("footer switches animations, reuses snippets, pauses when inactive, and cle
     });
     controls.querySelectorAll = () => buttons;
     el.parentElement = { querySelector: () => controls };
-    el.querySelector = () => logo;
+    el.querySelector = (selector) => {
+      if (selector === ".footerDvdLogo") return logo;
+      return el.children.find((child) => "." + child.className === selector) ?? null;
+    };
     const click = (mode) => {
       const event = new Event("click");
       Object.defineProperty(event, "target", {
@@ -180,11 +183,12 @@ test("footer switches animations, reuses snippets, pauses when inactive, and cle
 
   hook.destroyed();
   assert.ok(observers[0].disconnected);
-  assert.equal(el.childElementCount, 0);
+  assert.deepEqual(el.children, snippets, "navigation preserves the ignored footer DOM");
+  el.removeAttribute("data-animated");
   motionQuery.matches = false;
   motionQuery.dispatchEvent(new Event("change"));
   document.dispatchEvent(new Event("visibilitychange"));
-  assert.equal(el.childElementCount, 0, "destroyed hooks cannot recreate snippets");
+  assert.deepEqual(el.children, snippets, "destroyed hooks cannot recreate snippets");
   assert.ok(!el.attributes.has("data-animated"));
   click("code");
   bounce("dvdX");
@@ -204,7 +208,7 @@ test("footer switches animations, reuses snippets, pauses when inactive, and cle
   });
   nextFooter.click("code");
   assert.equal(next.el.childElementCount, 10, "navigation cannot exceed the pool limit");
-  assert.equal(el.childElementCount, 0, "navigation cannot mutate the old footer");
+  assert.deepEqual(el.children, snippets, "navigation cannot mutate the old footer");
   next.destroyed();
 
   saved.set("footer-animation", "nyan");

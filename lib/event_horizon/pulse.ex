@@ -1,7 +1,7 @@
 defmodule EventHorizon.Pulse do
   @moduledoc """
   Owns the live numbers shown to every visitor: online count, total visits,
-  jukebox listeners, Spotify now playing, and per-post readers and views.
+  daily visits, jukebox listeners, and per-post readers and views.
 
   It is the only subscriber to presence diffs, blog stats updates and chat
   messages. A change is broadcast through the channel fastlane right away,
@@ -15,10 +15,10 @@ defmodule EventHorizon.Pulse do
   alias EventHorizon.ChatAmbient
   alias EventHorizon.Presence
   alias EventHorizon.PubSubContract
+  alias EventHorizon.VisitHistory
   alias EhaPubsubMessages.Analytics.SiteStatRequest
   alias EhaPubsubMessages.Presence.{BlogPresence, PresenceRequest, SitePresence}
   alias EhaPubsubMessages.Stats.{BlogUpdated, SiteUpdated}
-  alias EhaPubsubMessages.Stats.Spotify.NowPlaying
   alias EhaPubsubMessages.Topics
 
   @pubsub EventHorizon.PubSub
@@ -28,7 +28,7 @@ defmodule EventHorizon.Pulse do
   @table __MODULE__
   @chat_topic "chat:lobby"
   @min_interval 250
-  @empty_snapshot %{online: 0, visits: 0, listeners: 0, now_playing: nil}
+  @empty_snapshot %{online: 0, visits: nil, listeners: 0}
   @empty_blog %{visits: 1, likes: 0, comments: []}
   @empty_blog_live %{viewers: 0, visits: 1}
 
@@ -48,6 +48,9 @@ defmodule EventHorizon.Pulse do
   Returns the latest site snapshot without calling the Pulse process.
   """
   def snapshot, do: lookup(:snapshot, @empty_snapshot)
+
+  # Keep the history out of frequent presence broadcasts.
+  def history, do: lookup(:history, [])
 
   @doc """
   Returns the readers and views of a post.
@@ -87,7 +90,7 @@ defmodule EventHorizon.Pulse do
     [@site_topic, @jukebox_topic, @chat_topic]
     |> Enum.concat(Enum.map(slugs, &blog_presence_topic/1))
     |> Enum.concat(Enum.map(slugs, &Topics.blog_stats(slug: &1)))
-    |> Enum.concat(Enum.map([SiteUpdated, NowPlaying, PresenceRequest], & &1.topic()))
+    |> Enum.concat(Enum.map([SiteUpdated, PresenceRequest], & &1.topic()))
     |> Enum.uniq()
     |> Enum.each(&Phoenix.PubSub.subscribe(@pubsub, &1))
 
@@ -107,10 +110,38 @@ defmodule EventHorizon.Pulse do
   @impl true
   def handle_continue(:request_stats, state) do
     PubSubContract.publish!(@pubsub, SiteStatRequest.new!(%{}))
+    send(self(), :refresh_history)
     {:noreply, state}
   end
 
   @impl true
+  def handle_info(:refresh_history, state) do
+    owner = self()
+
+    Task.Supervisor.start_child(EventHorizon.TaskSupervisor, fn ->
+      send(owner, {:visit_history, VisitHistory.fetch()})
+    end)
+
+    Process.send_after(self(), :refresh_history, if(history() == [], do: 5_000, else: 60_000))
+    {:noreply, state}
+  end
+
+  def handle_info({:visit_history, result}, state) do
+    previous = history()
+    days = VisitHistory.resolve(result, previous, Date.utc_today())
+
+    if days != previous do
+      :ets.insert(@table, {:history, days})
+      Phoenix.Channel.Server.local_broadcast(@pubsub, @topic, "history", %{days: days})
+    end
+
+    if days != [] and state.snapshot.visits == nil do
+      PubSubContract.publish!(@pubsub, SiteStatRequest.new!(%{}))
+    end
+
+    {:noreply, state}
+  end
+
   def handle_info(
         %Phoenix.Socket.Broadcast{event: "presence_diff", topic: "presence:blog:" <> slug},
         state
@@ -124,11 +155,6 @@ defmodule EventHorizon.Pulse do
 
   def handle_info(%SiteUpdated{visits: visits}, state) do
     state = %{state | snapshot: %{state.snapshot | visits: visits}}
-    {:noreply, schedule(state, :site)}
-  end
-
-  def handle_info(%NowPlaying{data: data}, state) do
-    state = %{state | snapshot: %{state.snapshot | now_playing: data}}
     {:noreply, schedule(state, :site)}
   end
 
